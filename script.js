@@ -2,15 +2,10 @@
 
 /* EDIT THESE VALUES FIRST. Use public-facing URLs only. Blank values stay hidden. */
 const PROFILE = {
-  email: '',                 // e.g. 'your-public-email@example.com'
-  github: '',                // e.g. 'https://github.com/your-username'
-  linkedin: '',              // e.g. 'https://www.linkedin.com/in/your-name/'
-  resume: 'assets/resume LYDIA CHEN.pdf',                // Set to 'assets/resume.pdf' AFTER uploading your PDF.
-  artwork: {
-    illustration: '',        // e.g. 'assets/illustration.jpg'
-    gameArt: '',
-    design: ''
-  }
+  email: 'lydiachen939@gmail.com',                 // e.g. 'your-public-email@example.com'
+  github: 'https://github.com/lydiachen939-ux',                // e.g. 'https://github.com/your-username'
+  linkedin: 'https://www.linkedin.com/in/lydia-chen-a73168305/',              // e.g. 'https://www.linkedin.com/in/your-name/'
+  resume: 'assets/resume LYDIA CHEN.pdf'
 };
 
 /* Edit project descriptions and add real links. Blank links are hidden. */
@@ -30,7 +25,7 @@ const PROJECTS = {
     highlights: ['Object-oriented models of different bettor behaviors', 'Monte Carlo simulation and parameter-based experiments', 'Analysis of outcomes across repeated scenarios'],
     tools: ['Python', 'NumPy', 'Monte Carlo', 'Statistical modelling'],
     code: '', demo: '',
-    image: 'assets/projects/betting-simulation/simulation-results.png',
+    image: '',
     resources: [
       ['View source code', 'assets/projects/betting-simulation/source.html'],
       ['Project PDF', 'assets/projects/betting-simulation/devigging-odds.pdf'],
@@ -43,7 +38,7 @@ const PROJECTS = {
     intro: 'A portfolio game project exploring a hand-drawn, side-scrolling world with real-time interaction and combat.',
     highlights: ['Connected areas and exploration', 'Interactive NPCs, collectibles, and weapon systems', 'Scene organization, game state, and interface design'],
     tools: ['Godot', 'GDScript', '2D art', 'Game systems'],
-    code: '', demo: '', image: ''
+    code: '', demo: 'https://lydiachen939-ux.github.io/map/', image: ''
   },
   web: {
     title: 'Dayuan Design Website Prototype',
@@ -88,12 +83,81 @@ function replaceCover(container, source, alt) {
   image.addEventListener('load', () => {
     container.replaceChildren(image);
     image.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
-    if ($$('.art-media img').length === $$('.art-media').length) $('#art-note').hidden = true;
   });
   image.src = source;
 }
-$$('[data-art]').forEach(el => {
-  replaceCover(el, PROFILE.artwork[el.dataset.art], el.closest('article').querySelector('h3').textContent);
+const allArtworksButton = $('.all-artworks');
+const extraArtworks = $$('[data-extra-artwork]');
+allArtworksButton.hidden = false;
+allArtworksButton.addEventListener('click', () => {
+  const expanded = allArtworksButton.getAttribute('aria-expanded') === 'true';
+  extraArtworks.forEach(card => { card.hidden = expanded; });
+  allArtworksButton.setAttribute('aria-expanded', String(!expanded));
+  allArtworksButton.textContent = expanded ? 'All Artworks' : 'Show Featured Artworks';
+  if (!expanded) $('.art-media', extraArtworks[0]).focus();
+});
+
+const artDialog = $('#art-dialog');
+const artDialogImage = $('#art-dialog-image');
+const artViewport = $('.art-viewport', artDialog);
+const artZoomOut = $('#art-zoom-out');
+const artZoomIn = $('#art-zoom-in');
+const artZoomLevels = [1, 1.5, 2, 3, 4];
+let artZoomIndex = 0;
+
+function resizeArtwork() {
+  if (!artDialog.open || !artDialogImage.naturalWidth) return;
+  const width = artViewport.clientWidth;
+  const height = artViewport.clientHeight;
+  const centerX = (artViewport.scrollLeft + width / 2) / artViewport.scrollWidth;
+  const centerY = (artViewport.scrollTop + height / 2) / artViewport.scrollHeight;
+  const fit = Math.min(width / artDialogImage.naturalWidth, height / artDialogImage.naturalHeight);
+  const scale = fit * artZoomLevels[artZoomIndex];
+  artDialogImage.style.width = Math.floor(artDialogImage.naturalWidth * scale) + 'px';
+  artDialogImage.style.height = Math.floor(artDialogImage.naturalHeight * scale) + 'px';
+  artViewport.scrollLeft = artViewport.scrollWidth * centerX - width / 2;
+  artViewport.scrollTop = artViewport.scrollHeight * centerY - height / 2;
+}
+
+function setArtworkZoom(index) {
+  artZoomIndex = Math.max(0, Math.min(index, artZoomLevels.length - 1));
+  artZoomOut.disabled = artZoomIndex === 0;
+  artZoomIn.disabled = artZoomIndex === artZoomLevels.length - 1;
+  resizeArtwork();
+}
+
+artZoomOut.addEventListener('click', () => setArtworkZoom(artZoomIndex - 1));
+artZoomIn.addEventListener('click', () => setArtworkZoom(artZoomIndex + 1));
+$('#art-zoom-fit').addEventListener('click', () => setArtworkZoom(0));
+artDialogImage.addEventListener('load', resizeArtwork);
+if ('ResizeObserver' in window) {
+  new ResizeObserver(resizeArtwork).observe(artViewport);
+} else {
+  window.addEventListener('resize', resizeArtwork);
+}
+
+let lastArtworkLink = null;
+
+$$('.art-media').forEach(link => link.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  lastArtworkLink = link;
+  const title = $('img', link).alt;
+  $('#art-dialog-title').textContent = title;
+  artDialogImage.alt = title;
+  artDialogImage.removeAttribute('style');
+  artDialogImage.src = link.href;
+  artDialog.showModal();
+  setArtworkZoom(0);
+  document.body.style.overflow = 'hidden';
+}));
+
+artDialog.addEventListener('click', event => {
+  if (event.target === artDialog) artDialog.close();
+});
+artDialog.addEventListener('close', () => {
+  document.body.style.overflow = '';
+  lastArtworkLink?.focus();
 });
 $$('.project-open').forEach(el => {
   const p = PROJECTS[el.dataset.project];
@@ -163,9 +227,9 @@ $$('.project-open').forEach(button => button.addEventListener('click', () => {
   $('#dialog-links').replaceChildren(...links);
   dialog.showModal();
   document.body.style.overflow = 'hidden';
-  $('.dialog-close').focus();
+  $('.dialog-close', dialog).focus();
 }));
-$('.dialog-close').addEventListener('click', () => dialog.close());
+$('.dialog-close', dialog).addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 dialog.addEventListener('close', () => {
   document.body.style.overflow = '';

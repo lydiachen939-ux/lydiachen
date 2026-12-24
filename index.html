@@ -31,8 +31,8 @@
       <div class="plot-wrap" aria-hidden="true"></div>
     </section>
 
-    <section class="section shell" id="work" aria-labelledby="wor-title">
-      <div class="section-heading"><div><p class="eyebrow">Selected projects</p><h2 id="work-title">Projects</em></h2></div><p></p></div>
+    <section class="section shell" id="work" aria-labelledby="work-title">
+      <div class="section-heading"><div><p class="eyebrow">Personal projects</p><h2 id="work-title">Projects</h2></div><p></p></div>
       <div class="filters" role="group" aria-label="Filter projects">
         <button class="filter active" data-filter="all" aria-pressed="true">All projects</button><button class="filter" data-filter="software" aria-pressed="false">Software</button><button class="filter" data-filter="math" aria-pressed="false">Mathematics</button><button class="filter" data-filter="game" aria-pressed="false">Game development</button>
       </div>
@@ -40,7 +40,7 @@
       <div class="project-grid">
         <article class="project" data-category="math software">
           <button class="project-open" data-project="simulation" type="button" aria-label="View Betting Archetype Simulation details">
-            <div class="project-cover"></div>
+            <div class="project-cover simulation-cover"><img src="assets/projects/betting-simulation/simulation-results.png" alt="Chart of betting simulation results" loading="lazy"></div>
             <div class="project-meta"><span>Mathematics · Python</span><span class="round-arrow" aria-hidden="true">↗</span></div><h3>Betting Archetype Simulation</h3><p>Monte Carlo experiments investigating different bettor behaviors and their effects on simulated markets.</p>
           </button>
         </article>
@@ -52,7 +52,7 @@
         </article>
         <article class="project" data-category="game software">
           <button class="project-open" data-project="game" type="button" aria-label="View 2D Exploration Game details">
-            <div class="project-cover"></div>
+            <div class="project-cover game-cover"><img src="assets/projects/map/mapgame.png" alt="MapGame project cover" loading="lazy"></div>
             <div class="project-meta"><span>Game development · Godot</span><span class="round-arrow" aria-hidden="true">↗</span></div><h3>2D Exploration Game</h3><p>A hand-drawn side-scrolling world with NPC interactions, exploration, collectibles, and real-time combat.</p>
           </button>
         </article>
@@ -68,40 +68,102 @@
     <section class="section art-section" id="art" aria-labelledby="art-title">
       <div class="shell">
         <div class="section-heading"><div><p class="eyebrow"></p><h2 id="art-title">Artwork</h2></div><p></p></div>
-        <div class="art-grid">
-          <article class="art-card"><div class="art-media" data-art="illustration"></div><h3>Digital illustration</h3><p>Original artwork and visual explorations.</p></article>
-          <article class="art-card"><div class="art-media" data-art="gameArt"></div><h3>Game art &amp; worldbuilding</h3><p>Hand-drawn environments, characters, and visual concepts.</p></article>
-          <article class="art-card"><div class="art-media" data-art="design"></div><h3>Spatial &amp; digital design</h3><p>Concept development, 3D modelling, and visual composition.</p></article>
+        <div class="art-grid" id="artwork-grid">
+          <article class="art-card">
+            <a class="art-media" href="assets/artworks/Parallel%20World.jpg" aria-label="View full artwork: Parallel World"><img src="assets/artworks/Parallel%20World.jpg" alt="Parallel World" loading="lazy"></a>
+            <h3>Parallel World</h3>
+          </article>
+          <article class="art-card">
+            <a class="art-media" href="assets/artworks/New%20World.jpg" aria-label="View full artwork: New World"><img src="assets/artworks/New%20World.jpg" alt="New World" loading="lazy"></a>
+            <h3>New World</h3>
+          </article>
+          <article class="art-card">
+            <a class="art-media art-falling" href="assets/artworks/Falling.jpg" aria-label="View full artwork: Falling"><img src="assets/artworks/Falling.jpg" alt="Falling" loading="lazy"></a>
+            <h3>Falling</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Creation.jpg" aria-label="View full artwork: Creation"><img src="assets/artworks/Creation.jpg" alt="Creation" loading="lazy"></a>
+            <h3>Creation</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Dimensions%20of%20Reality.jpg" aria-label="View full artwork: Dimensions of Reality"><img src="assets/artworks/Dimensions%20of%20Reality.jpg" alt="Dimensions of Reality" loading="lazy"></a>
+            <h3>Dimensions of Reality</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Grant.jpg" aria-label="View full artwork: Grant"><img src="assets/artworks/Grant.jpg" alt="Grant" loading="lazy"></a>
+            <h3>Grant</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Ignorance.jpg" aria-label="View full artwork: Ignorance"><img src="assets/artworks/Ignorance.jpg" alt="Ignorance" loading="lazy"></a>
+            <h3>Ignorance</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Lives%20of%20Many.jpg" aria-label="View full artwork: Lives of Many"><img src="assets/artworks/Lives%20of%20Many.jpg" alt="Lives of Many" loading="lazy"></a>
+            <h3>Lives of Many</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Magnify.jpg" aria-label="View full artwork: Magnify"><img src="assets/artworks/Magnify.jpg" alt="Magnify" loading="lazy"></a>
+            <h3>Magnify</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Orange.jpg" aria-label="View full artwork: Orange"><img src="assets/artworks/Orange.jpg" alt="Orange" loading="lazy"></a>
+            <h3>Orange</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Through%20Glass.jpg" aria-label="View full artwork: Through Glass"><img src="assets/artworks/Through%20Glass.jpg" alt="Through Glass" loading="lazy"></a>
+            <h3>Through Glass</h3>
+          </article>
+          <article class="art-card" data-extra-artwork hidden>
+            <a class="art-media" href="assets/artworks/Trapped.png" aria-label="View full artwork: Trapped"><img src="assets/artworks/Trapped.png" alt="Trapped" loading="lazy"></a>
+            <h3>Trapped</h3>
+          </article>
         </div>
-        <button class="button primary all-artworks" type="button" disabled>All Artworks</button>
+        <button class="button primary all-artworks" type="button" aria-controls="artwork-grid" aria-expanded="false" hidden>All Artworks</button>
       </div>
     </section>
 
     <section class="section shell" id="about" aria-labelledby="about-title">
       <div class="about-grid">
         <div><p class="eyebrow">About me</p><h2 id="about-title">Analytical.<br><em>Creative.</em><br>Always learning.</h2></div>
-        <div class="about-copy"><p class="lead">I'm Lydia, aS second year Applied Mathematics student at the University of Waterloo with a focus on scientificcomputing and machine learning, minoring in Digital Arts Communication.</p><p>I'm drawn to projects where logical thinking and creativity meet — whether that means modelling uncertainty, designing a better user experience, or developing an interactive game.</p><p>My experience spans web development, mathematical simulation, digital art, and visual design. I'm interested in opportunities that let me learn, collaborate, and turn ideas into useful experiences.</p><div class="availability"><span class="status-dot"></span> Interested in Summer 2027 co-op opportunities</div></div>
+        <div class="about-copy"><p class="lead">I'm Lydia, a second year Applied Mathematics student at the University of Waterloo with a focus on scientificcomputing and machine learning, minoring in Digital Arts Communication.</p><p>I'm drawn to projects where logical thinking and creativity meet — whether that means modelling uncertainty, designing a better user experience, or developing an interactive game.</p><p>My experience spans web development, mathematical simulation, digital art, and visual design. I'm interested in opportunities that let me learn, collaborate, and turn ideas into useful experiences.</p><div class="availability"><span class="status-dot"></span> Interested in Summer 2027 co-op opportunities</div></div>
       </div>
-      <div class="skills-grid"><div><h3>Programming</h3><ul><li>Python</li><li>JavaScript</li><li>HTML / CSS</li><li>Racket</li></ul></div><div><h3>Mathematics &amp; data</h3><ul><li>NumPy</li><li>Pandas</li><li>Matplotlib</li><li>Monte Carlo simulation</li></ul></div><div><h3>Creative tools</h3><ul><li>Godot</li><li>Blender</li><li>Adobe Creative Suite</li><li>CAD &amp; modelling</li></ul></div></div>
+      <div class="skills-grid"><div><h3>Programming</h3><ul><li>Python</li><li>C++</li><li>JavaScript</li><li>HTML / CSS</li><li>R</li></ul></div><div><h3>Mathematics &amp; data</h3><ul><li>NumPy</li><li>Pandas</li><li>Matplotlib</li><li>Monte Carlo simulation</li></ul></div><div><h3>Creative tools</h3><ul><li>Blender</li><li>Adobe Creative Suite</li><li>CAD &amp; modelling</li><li>Godot</li></ul></div></div>
     </section>
 
     <section class="section resume-section shell" id="resume" aria-labelledby="resume-title">
       <div class="section-heading"><div><p class="eyebrow">Background</p><h2 id="resume-title">Experience &amp; résumé.</em></h2></div><div class="resume-actions"><button type="button" class="button outline" id="print-resume">Print résumé summary <span aria-hidden="true">↗</span></button><a class="button primary" id="resume-download" hidden download>Download PDF <span aria-hidden="true">↓</span></a></div></div>
       <div class="resume-layout">
         <div class="resume-column"><h3>Experience</h3>
-          <article class="resume-entry"><div><p class="entry-date">2026 – Present</p><h4>Web Developer &amp; Social Media Manager</h4><p class="organization">Dayuan Design · Shanghai</p><p>Developed interactive website prototypes and supported bilingual digital content, project galleries, competition research, and communications.</p></div></article>
+          <article class="resume-entry"><div><p class="entry-date">Sept – Dec 2026</p><h4>Web Developer &amp; Social Media Manager</h4><p class="organization">Dayuan Design · Shanghai</p><p>Developed interactive website prototypes and supported bilingual digital content, project galleries, competition research, and communications.</p></div></article>
           <article class="resume-entry"><div><p class="entry-date">Summer 2024</p><h4>Art Teacher's Assistant</h4><p class="organization">Mapleleaf Fine Arts Academy</p><p>Supported art lessons and creative activities for children, preparing materials and helping maintain a safe learning environment.</p></div></article>
-          <article class="resume-entry"><div><p class="entry-date">2023</p><h4>Math Tutor</h4><p class="organization">tootor.ca</p><p>Helped middle-school students with mathematical concepts through individual tutoring sessions.</p></div></article>
+          <article class="resume-entry"><div><p class="entry-date">2023</p><h4>Math Tutor</h4><p class="organization">online @ tootor.ca</p><p>Helped middle-school students with mathematical concepts through individual tutoring sessions.</p></div></article>
         </div>
-        <div class="resume-column"><h3>Education</h3><article class="resume-entry"><div><h4>University of Waterloo</h4><p class="organization">Faculty of Mathematics</p><p>Applied Mathematics with Scientific Computing and Machine Learning</p></div></article><article class="resume-entry"><div><h4>Languages</h4><p>English and Mandarin Chinese</p></div></article></div>
+        <div class="resume-column"><h3>Education</h3><article class="resume-entry"><div><p class="entry-date">Sept 2025 – May 2030</p><div><h4>University of Waterloo</h4><p class="organization">Faculty of Mathematics</p><p>Applied Mathematics with Scientific Computing and Machine Learning</p></div><p>Minor in Digital Arts Communication</p></div></article><article class="resume-entry"><div><h4>Languages</h4><p>English and Mandarin Chinese</p></div></article></div>
       </div>
     </section>
 
     <section class="contact-section" id="contact" aria-labelledby="contact-title">
-      <div class="shell contact-inner"><div><p class="eyebrow">Get in touch</p><h2 id="contact-title">Let's build<br>something <em>together.</em></h2><p>Open to conversations about Co-op, software, game development, and creative collaborations.</p></div><div class="contact-links"><a id="email-link" class="contact-link" hidden><span>Email</span><span aria-hidden="true">↗</span></a><a id="github-link" class="contact-link" hidden><span>GitHub</span><span aria-hidden="true">↗</span></a><a id="linkedin-link" class="contact-link" hidden><span>LinkedIn</span><span aria-hidden="true">↗</span></a><p id="contact-placeholder">Contact details will be added soon.</p></div></div>
+      <div class="shell contact-inner"><div><p class="eyebrow">Get in touch</p><h2 id="contact-title">Let's build<br>something <em>together.</em></h2><p>Open to conversations about Co-op, software, game development, and creative collaborations.</p></div><div class="contact-links"><a id="email-link" class="contact-link" hidden><span>Email</span><span aria-hidden="true">↗</span></a><a id="linkedin-link" class="contact-link" hidden><span>LinkedIn</span><span aria-hidden="true">↗</span></a><a id="github-link" class="contact-link" hidden><span>GitHub</span><span aria-hidden="true">↗</span></a><p id="contact-placeholder">Contact details will be added soon.</p></div></div>
     </section>
   </main>
   <footer class="site-footer"><div class="shell footer-inner"><span>© <span id="year">2026</span> Lydia Chen</span><a href="#home">Back to top ↑</a></div></footer>
+  <dialog id="art-dialog" aria-labelledby="art-dialog-title">
+    <header class="art-viewer-header">
+      <h2 id="art-dialog-title"></h2>
+      <form method="dialog">
+        <button class="art-exit" type="submit" aria-label="Close artwork preview" autofocus><span aria-hidden="true">&times;</span></button>
+      </form>
+    </header>
+    <div class="art-viewport" tabindex="0" aria-label="Artwork image. Scroll to pan when zoomed in.">
+      <div class="art-canvas"><img id="art-dialog-image" alt=""></div>
+    </div>
+    <div class="art-zoom" role="group" aria-label="Artwork zoom">
+      <button id="art-zoom-out" type="button" aria-label="Zoom out">&minus;</button>
+      <button id="art-zoom-fit" type="button" aria-label="Fit image to screen">Fit</button>
+      <button id="art-zoom-in" type="button" aria-label="Zoom in">+</button>
+    </div>
+  </dialog>
+
   <dialog id="project-dialog" aria-labelledby="dialog-title">
     <div class="dialog-body"><button class="dialog-close" type="button" aria-label="Close project details">×</button><p class="eyebrow" id="dialog-category"></p><h2 id="dialog-title"></h2><p class="dialog-intro" id="dialog-intro"></p><h3>Highlights</h3><ul id="dialog-highlights"></ul><h3>Tools &amp; concepts</h3><div class="tags" id="dialog-tags"></div><div id="dialog-links" class="dialog-links"></div></div>
   </dialog>
