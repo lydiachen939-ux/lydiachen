@@ -32,6 +32,7 @@ const PROJECTS = {
     code: '', demo: '',
     image: 'assets/projects/betting-simulation/simulation-results.png',
     resources: [
+      ['View source code', 'assets/projects/betting-simulation/source.html'],
       ['Project PDF', 'assets/projects/betting-simulation/devigging-odds.pdf'],
       ['Download notebook and Python source', 'assets/projects/betting-simulation/simulator-source.zip']
     ]
