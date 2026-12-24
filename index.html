@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Lydia Chen — applied mathematics, computing, and creative development.">
-  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Lydia Chen — applied mathematics, scientific computing, and creative development.">
+  <meta name="theme-color" content="#160f22">
   <title>Lydia Chen — Portfolio</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
@@ -13,10 +13,10 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="header-inner shell">
-      <a class="wordmark" href="#home" aria-label="Lydia Chen home">LC<span>.</span></a>
+      <a class="wordmark" href="#home" aria-label="Lydia Chen home">LC</span></a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu <span aria-hidden="true">+</span></button>
       <nav id="navigation" aria-label="Main navigation">
-        <a href="#work">Work</a><a href="#art">Artwork</a><a href="#about">About</a><a href="#resume">Résumé</a><a class="nav-contact" href="#contact">Contact <span aria-hidden="true">↗</span></a>
+        <a href="#work">Project</a><a href="#art">Artwork</a><a href="#about">About</a><a href="#resume">Résumé</a><a class="nav-contact" href="#contact">Contact <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
@@ -24,45 +24,41 @@
     <section class="hero shell" id="home" aria-labelledby="home-title">
       <div class="hero-copy">
         <p class="eyebrow"><span class="status-dot"></span> University of Waterloo · Applied Mathematics</p>
-        <h1 id="home-title">Lydia<br>Chen<span>.</span></h1>
-        <p class="hero-subtitle">Thinking in systems.<br><em>Creating with curiosity.</em></p>
+        <h1 id="home-title">Lydia<br>Chen</span></h1>
         <p class="intro">I explore the intersection of mathematics, software, and visual design — building tools, interactive experiences, and digital projects.</p>
-        <div class="hero-actions"><a class="button primary" href="#work">Explore my work <span aria-hidden="true">↘</span></a><a class="text-link" href="#resume">View résumé <span aria-hidden="true">↗</span></a></div>
+        <div class="hero-actions"><a class="button primary" href="#work">Explore my projects <span aria-hidden="true">↘</span></a><a class="text-link" href="#resume">View résumé <span aria-hidden="true">↗</span></a></div>
       </div>
-      <figure class="hero-figure">
-        <div class="plot-wrap"><canvas id="hero-plot" width="800" height="720" role="img" aria-label="An abstract mathematical contour visualization"></canvas><div class="plot-axis axis-top">y</div><div class="plot-axis axis-bottom">x</div><div class="plot-cross">+</div></div>
-        <figcaption><span>Computational study</span><span>Form / function</span></figcaption>
-      </figure>
+      <div class="plot-wrap" aria-hidden="true"></div>
     </section>
 
-    <section class="section shell" id="work" aria-labelledby="work-title">
-      <div class="section-heading"><div><p class="eyebrow">Selected projects</p><h2 id="work-title">Work in <em>progress.</em></h2></div><p>A collection of technical and creative projects, from mathematical models to playable worlds.</p></div>
+    <section class="section shell" id="work" aria-labelledby="wor-title">
+      <div class="section-heading"><div><p class="eyebrow">Selected projects</p><h2 id="work-title">Projects</em></h2></div><p></p></div>
       <div class="filters" role="group" aria-label="Filter projects">
-        <button class="filter active" data-filter="all" aria-pressed="true">All work</button><button class="filter" data-filter="software" aria-pressed="false">Software</button><button class="filter" data-filter="math" aria-pressed="false">Mathematics</button><button class="filter" data-filter="game" aria-pressed="false">Game development</button>
+        <button class="filter active" data-filter="all" aria-pressed="true">All projects</button><button class="filter" data-filter="software" aria-pressed="false">Software</button><button class="filter" data-filter="math" aria-pressed="false">Mathematics</button><button class="filter" data-filter="game" aria-pressed="false">Game development</button>
       </div>
       <p id="filter-status" class="sr-only" aria-live="polite">Showing all projects</p>
       <div class="project-grid">
-        <article class="project" data-category="software math">
-          <button class="project-open" data-project="visualization" type="button" aria-label="View Data Visualization Recommender details">
-            <div class="project-cover cover-chart"><div class="mini-window"><div class="window-top"><i></i><i></i><i></i><span>Data explorer</span></div><div class="mini-content"><div class="mini-side"><b></b><b></b><b></b></div><div class="mini-chart"><span>Recommended chart</span><div class="bars"><i style="--h:32%"></i><i style="--h:68%"></i><i style="--h:48%"></i><i style="--h:88%"></i><i style="--h:76%"></i></div><div class="mini-rule"></div></div></div></div><span class="media-label">Concept illustration</span></div>
-            <div class="project-meta"><span>Software · Data visualization</span><span class="round-arrow" aria-hidden="true">↗</span></div><h3>Data Visualization Recommender</h3><p>A rules-based interface for choosing charts from user-entered data and analytical goals.</p>
-          </button>
-        </article>
         <article class="project" data-category="math software">
           <button class="project-open" data-project="simulation" type="button" aria-label="View Betting Archetype Simulation details">
-            <div class="project-cover cover-simulation"><div class="sim-card"><div class="sim-top"><span>Monte Carlo simulation</span><span>p(x)</span></div><div class="sim-lines"><canvas id="simulation-plot" width="600" height="300" aria-hidden="true"></canvas></div><div class="sim-legend"><span><i></i>Model A</span><span><i></i>Model B</span></div></div><span class="media-label">Illustrative data</span></div>
+            <div class="project-cover"></div>
             <div class="project-meta"><span>Mathematics · Python</span><span class="round-arrow" aria-hidden="true">↗</span></div><h3>Betting Archetype Simulation</h3><p>Monte Carlo experiments investigating different bettor behaviors and their effects on simulated markets.</p>
+          </button>
+        </article>
+        <article class="project" data-category="software math">
+          <button class="project-open" data-project="visualization" type="button" aria-label="View Data Visualization Recommender details">
+            <div class="project-cover"></div>
+            <div class="project-meta"><span>Software · Data visualization</span><span class="round-arrow" aria-hidden="true">↗</span></div><h3>Data Visualization Recommender</h3><p>A rules-based interface for choosing charts from user-entered data and analytical goals.</p>
           </button>
         </article>
         <article class="project" data-category="game software">
           <button class="project-open" data-project="game" type="button" aria-label="View 2D Exploration Game details">
-            <div class="project-cover cover-game"><div class="game-frame"><div class="game-hud"><span>◆ ◆ ◆</span><span>✦  00</span></div><div class="moon"></div><div class="hill hill-back"></div><div class="hill hill-middle"></div><div class="hill hill-front"></div><div class="player"></div><div class="game-ground"></div></div><span class="media-label">Concept illustration</span></div>
+            <div class="project-cover"></div>
             <div class="project-meta"><span>Game development · Godot</span><span class="round-arrow" aria-hidden="true">↗</span></div><h3>2D Exploration Game</h3><p>A hand-drawn side-scrolling world with NPC interactions, exploration, collectibles, and real-time combat.</p>
           </button>
         </article>
         <article class="project" data-category="software">
           <button class="project-open" data-project="web" type="button" aria-label="View Dayuan Design Website Prototype details">
-            <div class="project-cover cover-web"><div class="web-frame"><div class="web-nav"><strong>Studio.</strong><span>Projects &nbsp; About</span></div><div class="web-layout"><div class="web-copy"><span>Selected</span><strong>Spaces<br>&amp; stories.</strong><div class="web-lines"></div></div><div class="web-art"><div></div><div></div><div></div></div></div><div class="web-footer">← &nbsp; &nbsp; →</div></div><span class="media-label">Concept illustration</span></div>
+            <div class="project-cover"></div>
             <div class="project-meta"><span>Web development · JavaScript</span><span class="round-arrow" aria-hidden="true">↗</span></div><h3>Dayuan Design Website Prototype</h3><p>An interactive project gallery exploring navigation, category filtering, transitions, and detailed project views.</p>
           </button>
         </article>
@@ -71,38 +67,38 @@
 
     <section class="section art-section" id="art" aria-labelledby="art-title">
       <div class="shell">
-        <div class="section-heading"><div><p class="eyebrow">Creative practice</p><h2 id="art-title">Beyond <em>code.</em></h2></div><p>Visual storytelling, illustration, and design inform the way I approach technical problems.</p></div>
+        <div class="section-heading"><div><p class="eyebrow"></p><h2 id="art-title">Artwork</h2></div><p></p></div>
         <div class="art-grid">
-          <article class="art-card"><div class="art-media art-one" data-art="illustration"><div class="placeholder-shape"><span>+</span><span>Illustration</span></div></div><h3>Digital illustration</h3><p>Original artwork and visual explorations.</p></article>
-          <article class="art-card"><div class="art-media art-two" data-art="gameArt"><div class="placeholder-shape"><span>+</span><span>Game art</span></div></div><h3>Game art &amp; worldbuilding</h3><p>Hand-drawn environments, characters, and visual concepts.</p></article>
-          <article class="art-card"><div class="art-media art-three" data-art="design"><div class="placeholder-shape"><span>+</span><span>Design</span></div></div><h3>Spatial &amp; digital design</h3><p>Concept development, 3D modelling, and visual composition.</p></article>
+          <article class="art-card"><div class="art-media" data-art="illustration"></div><h3>Digital illustration</h3><p>Original artwork and visual explorations.</p></article>
+          <article class="art-card"><div class="art-media" data-art="gameArt"></div><h3>Game art &amp; worldbuilding</h3><p>Hand-drawn environments, characters, and visual concepts.</p></article>
+          <article class="art-card"><div class="art-media" data-art="design"></div><h3>Spatial &amp; digital design</h3><p>Concept development, 3D modelling, and visual composition.</p></article>
         </div>
-        <p id="art-note" class="small-note">Artwork gallery placeholders — original work to be added.</p>
+        <button class="button primary all-artworks" type="button" disabled>All Artworks</button>
       </div>
     </section>
 
     <section class="section shell" id="about" aria-labelledby="about-title">
       <div class="about-grid">
         <div><p class="eyebrow">About me</p><h2 id="about-title">Analytical.<br><em>Creative.</em><br>Always learning.</h2></div>
-        <div class="about-copy"><p class="lead">I'm Lydia, an Applied Mathematics student at the University of Waterloo with a focus on computing.</p><p>I'm drawn to projects where logical thinking and creativity meet — whether that means modelling uncertainty, designing a better user experience, or developing an interactive game.</p><p>My experience spans web development, mathematical simulation, digital art, and visual design. I'm interested in opportunities that let me learn, collaborate, and turn ideas into useful experiences.</p><div class="availability"><span class="status-dot"></span> Interested in Summer 2027 internships</div></div>
+        <div class="about-copy"><p class="lead">I'm Lydia, aS second year Applied Mathematics student at the University of Waterloo with a focus on scientificcomputing and machine learning, minoring in Digital Arts Communication.</p><p>I'm drawn to projects where logical thinking and creativity meet — whether that means modelling uncertainty, designing a better user experience, or developing an interactive game.</p><p>My experience spans web development, mathematical simulation, digital art, and visual design. I'm interested in opportunities that let me learn, collaborate, and turn ideas into useful experiences.</p><div class="availability"><span class="status-dot"></span> Interested in Summer 2027 co-op opportunities</div></div>
       </div>
       <div class="skills-grid"><div><h3>Programming</h3><ul><li>Python</li><li>JavaScript</li><li>HTML / CSS</li><li>Racket</li></ul></div><div><h3>Mathematics &amp; data</h3><ul><li>NumPy</li><li>Pandas</li><li>Matplotlib</li><li>Monte Carlo simulation</li></ul></div><div><h3>Creative tools</h3><ul><li>Godot</li><li>Blender</li><li>Adobe Creative Suite</li><li>CAD &amp; modelling</li></ul></div></div>
     </section>
 
     <section class="section resume-section shell" id="resume" aria-labelledby="resume-title">
-      <div class="section-heading"><div><p class="eyebrow">Background</p><h2 id="resume-title">Experience <em>&amp; résumé.</em></h2></div><div class="resume-actions"><button type="button" class="button outline" id="print-resume">Print résumé summary <span aria-hidden="true">↗</span></button><a class="button primary" id="resume-download" hidden download>Download PDF <span aria-hidden="true">↓</span></a></div></div>
+      <div class="section-heading"><div><p class="eyebrow">Background</p><h2 id="resume-title">Experience &amp; résumé.</em></h2></div><div class="resume-actions"><button type="button" class="button outline" id="print-resume">Print résumé summary <span aria-hidden="true">↗</span></button><a class="button primary" id="resume-download" hidden download>Download PDF <span aria-hidden="true">↓</span></a></div></div>
       <div class="resume-layout">
         <div class="resume-column"><h3>Experience</h3>
           <article class="resume-entry"><div><p class="entry-date">2026 – Present</p><h4>Web Developer &amp; Social Media Manager</h4><p class="organization">Dayuan Design · Shanghai</p><p>Developed interactive website prototypes and supported bilingual digital content, project galleries, competition research, and communications.</p></div></article>
           <article class="resume-entry"><div><p class="entry-date">Summer 2024</p><h4>Art Teacher's Assistant</h4><p class="organization">Mapleleaf Fine Arts Academy</p><p>Supported art lessons and creative activities for children, preparing materials and helping maintain a safe learning environment.</p></div></article>
-          <article class="resume-entry"><div><p class="entry-date">2023</p><h4>Volunteer Math Tutor</h4><p class="organization">tootor.ca</p><p>Helped middle-school students with mathematical concepts through individual tutoring sessions.</p></div></article>
+          <article class="resume-entry"><div><p class="entry-date">2023</p><h4>Math Tutor</h4><p class="organization">tootor.ca</p><p>Helped middle-school students with mathematical concepts through individual tutoring sessions.</p></div></article>
         </div>
-        <div class="resume-column"><h3>Education</h3><article class="resume-entry"><div><h4>University of Waterloo</h4><p class="organization">Faculty of Mathematics</p><p>Applied Mathematics with Computing</p></div></article><h3 class="subheading">Additional practice</h3><article class="resume-entry"><div><h4>Freelance Art Commissions</h4><p class="organization">2021 – 2025</p><p>Created original visual work for individual clients.</p></div></article><article class="resume-entry"><div><h4>Languages</h4><p>English and Mandarin Chinese</p></div></article></div>
+        <div class="resume-column"><h3>Education</h3><article class="resume-entry"><div><h4>University of Waterloo</h4><p class="organization">Faculty of Mathematics</p><p>Applied Mathematics with Scientific Computing and Machine Learning</p></div></article><article class="resume-entry"><div><h4>Languages</h4><p>English and Mandarin Chinese</p></div></article></div>
       </div>
     </section>
 
     <section class="contact-section" id="contact" aria-labelledby="contact-title">
-      <div class="shell contact-inner"><div><p class="eyebrow">Get in touch</p><h2 id="contact-title">Let's build<br>something <em>together.</em></h2><p>Open to conversations about internships, software, game development, and creative collaborations.</p></div><div class="contact-links"><a id="email-link" class="contact-link" hidden><span>Email</span><span aria-hidden="true">↗</span></a><a id="github-link" class="contact-link" hidden><span>GitHub</span><span aria-hidden="true">↗</span></a><a id="linkedin-link" class="contact-link" hidden><span>LinkedIn</span><span aria-hidden="true">↗</span></a><p id="contact-placeholder">Contact details will be added soon.</p></div></div>
+      <div class="shell contact-inner"><div><p class="eyebrow">Get in touch</p><h2 id="contact-title">Let's build<br>something <em>together.</em></h2><p>Open to conversations about Co-op, software, game development, and creative collaborations.</p></div><div class="contact-links"><a id="email-link" class="contact-link" hidden><span>Email</span><span aria-hidden="true">↗</span></a><a id="github-link" class="contact-link" hidden><span>GitHub</span><span aria-hidden="true">↗</span></a><a id="linkedin-link" class="contact-link" hidden><span>LinkedIn</span><span aria-hidden="true">↗</span></a><p id="contact-placeholder">Contact details will be added soon.</p></div></div>
     </section>
   </main>
   <footer class="site-footer"><div class="shell footer-inner"><span>© <span id="year">2026</span> Lydia Chen</span><a href="#home">Back to top ↑</a></div></footer>

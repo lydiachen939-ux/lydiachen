@@ -5,7 +5,7 @@ const PROFILE = {
   email: '',                 // e.g. 'your-public-email@example.com'
   github: '',                // e.g. 'https://github.com/your-username'
   linkedin: '',              // e.g. 'https://www.linkedin.com/in/your-name/'
-  resume: '',                // Set to 'assets/resume.pdf' AFTER uploading your PDF.
+  resume: 'assets/resume LYDIA CHEN.pdf',                // Set to 'assets/resume.pdf' AFTER uploading your PDF.
   artwork: {
     illustration: '',        // e.g. 'assets/illustration.jpg'
     gameArt: '',
@@ -29,7 +29,12 @@ const PROJECTS = {
     intro: 'A modelling project exploring how different bettor archetypes can influence the behavior of simulated betting markets.',
     highlights: ['Object-oriented models of different bettor behaviors', 'Monte Carlo simulation and parameter-based experiments', 'Analysis of outcomes across repeated scenarios'],
     tools: ['Python', 'NumPy', 'Monte Carlo', 'Statistical modelling'],
-    code: '', demo: '', image: ''
+    code: '', demo: '',
+    image: 'assets/projects/betting-simulation/simulation-results.png',
+    resources: [
+      ['Project PDF', 'assets/projects/betting-simulation/devigging-odds.pdf'],
+      ['Download notebook and Python source', 'assets/projects/betting-simulation/simulator-source.zip']
+    ]
   },
   game: {
     title: '2D Exploration Game',
@@ -148,7 +153,7 @@ $$('.project-open').forEach(button => button.addEventListener('click', () => {
     const s = document.createElement('span'); s.textContent = t; return s;
   }));
   const links = [];
-  for (const [label, url] of [['Source code ↗', p.code], ['View project ↗', p.demo]]) {
+  for (const [label, url] of [['Source code ↗', p.code], ['View project ↗', p.demo], ...(p.resources ?? [])]) {
     if (!url) continue;
     const a = document.createElement('a');
     a.textContent = label; a.href = url; a.target = '_blank';
@@ -165,67 +170,6 @@ dialog.addEventListener('close', () => {
   document.body.style.overflow = '';
   lastProjectButton?.focus();
 });
-
-/* Abstract mathematical contour study — purely decorative, no external assets. */
-function drawHero(time = 0) {
-  const canvas = $('#hero-plot');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const w = canvas.width, h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#e5e7da'; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = '#b6bfae45'; ctx.lineWidth = 1;
-  for (let x = 35; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
-  for (let y = 35; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
-  ctx.save();
-  ctx.translate(w*.5, h*.49);
-  ctx.rotate(-.22);
-  for (let i = 0; i < 31; i++) {
-    const base = 34 + i*8.9;
-    ctx.beginPath();
-    for (let j = 0; j <= 220; j++) {
-      const a = j/220 * Math.PI*2;
-      const r = base * (1 + .22*Math.sin(3*a + i*.10 + time) + .13*Math.cos(5*a-i*.07));
-      const x = r*Math.cos(a) + 26*Math.sin(i*.14);
-      const y = r*Math.sin(a)*.84 + 22*Math.cos(i*.16);
-      if (j === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-    }
-    ctx.closePath(); ctx.strokeStyle = i%5===0 ? '#4b674f' : '#6e8369b8';
-    ctx.lineWidth = i%5===0 ? 1.8 : 1.15; ctx.stroke();
-  }
-  ctx.restore();
-  ctx.strokeStyle='#71806a80'; ctx.setLineDash([4,6]); ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(w/2,30);ctx.lineTo(w/2,h-30);ctx.moveTo(30,h/2);ctx.lineTo(w-30,h/2);ctx.stroke();ctx.setLineDash([]);
-}
-drawHero();
-if (!reducedMotion) {
-  let heroVisible = true;
-  if ('IntersectionObserver' in window) new IntersectionObserver(entries => { heroVisible = entries[0].isIntersecting; }).observe($('.plot-wrap'));
-  let last = 0;
-  function animate(t) {
-    if (heroVisible && !document.hidden && t-last > 45) { drawHero(Math.sin(t/6500)*.19); last=t; }
-    requestAnimationFrame(animate);
-  }
-  requestAnimationFrame(animate);
-}
-function drawSimulation(){
-  const canvas = $('#simulation-plot'), ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const w=canvas.width,h=canvas.height;
-  ctx.clearRect(0,0,w,h); ctx.lineWidth=1; ctx.strokeStyle='#e4e6d924';
-  for(let y=40;y<h-25;y+=45){ctx.beginPath();ctx.moveTo(25,y);ctx.lineTo(w-20,y);ctx.stroke()}
-  for(let x=25;x<w-15;x+=70){ctx.beginPath();ctx.moveTo(x,28);ctx.lineTo(x,h-26);ctx.stroke()}
-  for (const [color, phase, shift] of [['#b0bf91',0,0],['#d7a889',1.8,24]]){
-    ctx.beginPath();
-    for(let x=25;x<w-20;x++){
-      const t=(x-25)/(w-45);
-      const y=h-40-t*(h-85)+Math.sin(t*19+phase)*18+Math.sin(t*52+phase)*8+shift;
-      x===25?ctx.moveTo(x,y):ctx.lineTo(x,y);
-    }
-    ctx.strokeStyle=color;ctx.lineWidth=3;ctx.stroke();
-  }
-}
-drawSimulation();
 
 /* Progressive enhancement: no animation or hiding for reduced-motion users. */
 if (!reducedMotion && 'IntersectionObserver' in window) {
