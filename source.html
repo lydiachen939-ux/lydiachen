@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#160f22">
+  <title>Simulation Source Code | Lydia Chen</title>
+  <link rel="stylesheet" href="../../../style.css">
+  <style>
+    main { padding-block: 48px; }
+    h1 { font: 400 clamp(32px, 6vw, 62px)/1.1 var(--serif); }
+    details { margin-block: 12px; background: var(--surface); border: 1px solid var(--line); }
+    summary { padding: 14px 18px; cursor: pointer; color: var(--accent); font-family: monospace; }
+    pre { margin: 0; padding: 18px; overflow: auto; background: var(--paper); tab-size: 4; }
+    .notebook-note { padding: 12px 18px; margin: 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <a class="text-link" href="../../../index.html#work">Back to projects</a>
+    <h1>Betting Archetype Simulation</h1>
+    <p>Open a Python file or the notebook to read its source.</p>
+    <details><summary>bettors.py</summary><pre><code># imports
+import numpy as np
+from typing import Dict, Any, Optional
+
+
+class Bettor:
+    &quot;&quot;&quot;
+    Base class for a bettor.
+
+    A bettor has:
+        - an integer ID
+        - a dictionary of parameters
+        - a decision rule
+        - a stake rule
+
+    The decision rule returns:
+        &quot;H&quot;  = bet on home
+        &quot;A&quot;  = bet on away
+        None = do not bet
+
+    The stake rule returns the dollar amount staked.
+    &quot;&quot;&quot;
+
+    def __init__(self, bettor_id: int, params: Dict[str, Any]):
+        self.bettor_id = bettor_id
+        self.params = params
+
+    def decision(self, dH: float, dA: float, **kwargs) -&gt; Optional[str]:
+        raise NotImplementedError(&quot;Subclasses must define a decision rule.&quot;)
+
+    def stake(
+        self,
+        dH: float,
+        dA: float,
+        side: Optional[str],
+        **kwargs
+    ) -&gt; float:
+        raise NotImplementedError(&quot;Subclasses must define a stake rule.&quot;)
+
+    def _check_odds(self, dH: float, dA: float) -&gt; None:
+        if dH &lt;= 1:
+            raise ValueError(&quot;Home decimal odds dH must be greater than 1.&quot;)
+        if dA &lt;= 1:
+            raise ValueError(&quot;Away decimal odds dA must be greater than 1.&quot;)
+
+    def _require_param(self, name: str) -&gt; None:
+        if name not in self.params:
+            raise ValueError(f&quot;{self.__class__.__name__} requires parameter &#39;{name}&#39;.&quot;)
+
+    def _bankroll(self) -&gt; float:
+        self._require_param(&quot;B&quot;)
+        B = float(self.params[&quot;B&quot;])
+
+        if B &lt;= 0:
+            raise ValueError(&quot;Bankroll B must be positive.&quot;)
+
+        return B
+
+    def _f_max(self) -&gt; float:
+        self._require_param(&quot;f_max&quot;)
+        f_max = float(self.params[&quot;f_max&quot;])
+
+        if f_max &lt; 0 or f_max &gt; 1:
+            raise ValueError(&quot;f_max must be between 0 and 1.&quot;)
+
+        return f_max
+
+    def _stake_from_fraction(self, f: float) -&gt; float:
+        &quot;&quot;&quot;
+        Convert a fraction of bankroll into a dollar stake.
+
+        The fraction is clipped to [0, f_max].
+        &quot;&quot;&quot;
+        f = max(0.0, min(float(f), self._f_max()))
+        return self._bankroll() * f
+
+    def _check_side(self, side: Optional[str]) -&gt; None:
+        if side not in [&quot;H&quot;, &quot;A&quot;, None]:
+            raise ValueError(&quot;side must be &#39;H&#39;, &#39;A&#39;, or None.&quot;)
+
+
+class LongshotBettor(Bettor):
+    &quot;&quot;&quot;
+    Longshot bettor.
+
+    Decision parameter:
+        tau:
+            Longshot threshold, tau &gt; 1.
+
+    Stake parameters:
+        B:
+            Bankroll.
+
+        f_max:
+            Maximum bankroll fraction.
+
+        stake_scale:
+            Controls how aggressively stake increases with payout.
+
+    Decision rule:
+        Bet on the side with larger odds if those odds exceed tau.
+
+    Stake rule:
+        Stake increases with how far the chosen odds exceed tau.
+    &quot;&quot;&quot;
+
+    def __init__(self, bettor_id: int, params: Dict[str, Any]):
+        super().__init__(bettor_id, params)
+
+        for name in [&quot;tau&quot;, &quot;B&quot;, &quot;f_max&quot;, &quot;stake_scale&quot;]:
+            self._require_param(name)
+
+        if self.params[&quot;tau&quot;] &lt;= 1:
+            raise ValueError(&quot;Longshot threshold tau must be greater than 1.&quot;)
+
+        if self.params[&quot;stake_scale&quot;] &lt; 0:
+            raise ValueError(&quot;Longshot stake_scale must be nonnegative.&quot;)
+
+        self._bankroll()
+        self._f_max()
+
+    def decision(self, dH: float, dA: float, **kwargs) -&gt; Optional[str]:
+        self._check_odds(dH, dA)
+
+        tau = self.params[&quot;tau&quot;]
+
+        if dH &gt; tau and dH &gt;= dA:
+            return &quot;H&quot;
+        elif dA &gt; tau and dA &gt; dH:
+            return &quot;A&quot;
+        else:
+            return None
+
+    def stake(
+        self,
+        dH: float,
+        dA: float,
+        side: Optional[str],
+        **kwargs
+    ) -&gt; float:
+        self._check_odds(dH, dA)
+        self._check_side(side)
+
+        if side is None:
+            return 0.0
+
+        tau = self.params[&quot;tau&quot;]
+        stake_scale = self.params[&quot;stake_scale&quot;]
+
+        d = dH if side == &quot;H&quot; else dA
+
+        f = stake_scale * max(d - tau, 0.0)
+
+        return self._stake_from_fraction(f)
+
+
+class SharpBettor(Bettor):
+    &quot;&quot;&quot;
+    Sharp bettor.
+
+    Decision parameter:
+        tau:
+            Minimum required expected value edge, tau &gt;= 0.
+
+    Stake parameters:
+        B:
+            Bankroll.
+
+        f_max:
+            Maximum bankroll fraction.
+
+        kelly_fraction:
+            Fraction of Kelly stake used.
+
+    Decision rule:
+        Bet on the side with larger positive expected value.
+
+    Stake rule:
+        Fractional Kelly criterion.
+    &quot;&quot;&quot;
+
+    def __init__(self, bettor_id: int, params: Dict[str, Any]):
+        super().__init__(bettor_id, params)
+
+        for name in [&quot;tau&quot;, &quot;B&quot;, &quot;f_max&quot;, &quot;kelly_fraction&quot;]:
+            self._require_param(name)
+
+        if self.params[&quot;tau&quot;] &lt; 0:
+            raise ValueError(&quot;Sharp bettor threshold tau must be nonnegative.&quot;)
+
+        if self.params[&quot;kelly_fraction&quot;] &lt; 0 or self.params[&quot;kelly_fraction&quot;] &gt; 1:
+            raise ValueError(&quot;kelly_fraction must be between 0 and 1.&quot;)
+
+        self._bankroll()
+        self._f_max()
+
+    def _get_probs(self, **kwargs) -&gt; tuple[float, float]:
+        if &quot;pH&quot; not in kwargs:
+            raise ValueError(&quot;SharpBettor requires keyword argument &#39;pH&#39;.&quot;)
+        if &quot;pA&quot; not in kwargs:
+            raise ValueError(&quot;SharpBettor requires keyword argument &#39;pA&#39;.&quot;)
+
+        pH = float(kwargs[&quot;pH&quot;])
+        pA = float(kwargs[&quot;pA&quot;])
+
+        if pH &lt; 0 or pH &gt; 1:
+            raise ValueError(&quot;pH must be a probability between 0 and 1.&quot;)
+        if pA &lt; 0 or pA &gt; 1:
+            raise ValueError(&quot;pA must be a probability between 0 and 1.&quot;)
+        if abs((pH + pA) - 1.0) &gt; 1e-8:
+            raise ValueError(&quot;pH and pA must sum to 1.&quot;)
+
+        return pH, pA
+
+    def decision(self, dH: float, dA: float, **kwargs) -&gt; Optional[str]:
+        self._check_odds(dH, dA)
+
+        pH, pA = self._get_probs(**kwargs)
+        tau = self.params[&quot;tau&quot;]
+
+        evH = pH * dH - 1
+        evA = pA * dA - 1
+
+        if evH &gt; tau and evH &gt;= evA:
+            return &quot;H&quot;
+        elif evA &gt; tau and evA &gt; evH:
+            return &quot;A&quot;
+        else:
+            return None
+
+    def stake(
+        self,
+        dH: float,
+        dA: float,
+        side: Optional[str],
+        **kwargs
+    ) -&gt; float:
+        self._check_odds(dH, dA)
+        self._check_side(side)
+
+        if side is None:
+            return 0.0
+
+        pH, pA = self._get_probs(**kwargs)
+
+        if side == &quot;H&quot;:
+            p = pH
+            d = dH
+        else:
+            p = pA
+            d = dA
+
+        # Kelly fraction for decimal odds:
+        # f* = (p*d - 1)/(d - 1)
+        kelly_star = (p * d - 1.0) / (d - 1.0)
+
+        f = self.params[&quot;kelly_fraction&quot;] * max(kelly_star, 0.0)
+
+        return self._stake_from_fraction(f)
+
+
+class FavoriteBettor(Bettor):
+    &quot;&quot;&quot;
+    Favorite bettor.
+
+    This bettor bets the apparent favorite only if the favorite is clear enough.
+
+    Decision parameter:
+        tau:
+            Minimum odds gap required before betting, tau &gt; 0.
+
+    Stake parameters:
+        B:
+            Bankroll.
+
+        f_max:
+            Maximum bankroll fraction.
+
+        stake_scale:
+            Controls how stake increases with odds gap.
+
+    Decision rule:
+        Bet on the lower-odds side if the odds gap exceeds tau.
+
+    Stake rule:
+        Stake increases with |dH - dA|.
+    &quot;&quot;&quot;
+
+    def __init__(self, bettor_id: int, params: Dict[str, Any]):
+        super().__init__(bettor_id, params)
+
+        for name in [&quot;tau&quot;, &quot;B&quot;, &quot;f_max&quot;, &quot;stake_scale&quot;]:
+            self._require_param(name)
+
+        if self.params[&quot;tau&quot;] &lt;= 0:
+            raise ValueError(&quot;Favorite bettor parameter tau must be greater than 0.&quot;)
+
+        if self.params[&quot;stake_scale&quot;] &lt; 0:
+            raise ValueError(&quot;Favorite bettor stake_scale must be nonnegative.&quot;)
+
+        self._bankroll()
+        self._f_max()
+
+    def decision(self, dH: float, dA: float, **kwargs) -&gt; Optional[str]:
+        self._check_odds(dH, dA)
+
+        tau = self.params[&quot;tau&quot;]
+
+        if dA - dH &gt; tau:
+            return &quot;H&quot;
+        elif dH - dA &gt; tau:
+            return &quot;A&quot;
+        else:
+            return None
+
+    def stake(
+        self,
+        dH: float,
+        dA: float,
+        side: Optional[str],
+        **kwargs
+    ) -&gt; float:
+        self._check_odds(dH, dA)
+        self._check_side(side)
+
+        if side is None:
+            return 0.0
+
+        gap = abs(dH - dA)
+        f = self.params[&quot;stake_scale&quot;] * gap
+
+        return self._stake_from_fraction(f)
+
+
+class RecreationalBettor(Bettor):
+    &quot;&quot;&quot;
+    Recreational bettor.
+
+    This bettor simply bets on the apparent favorite.
+
+    Decision parameters:
+        None.
+
+    Stake parameters:
+        B:
+            Bankroll.
+
+        f_max:
+            Maximum bankroll fraction.
+
+        f_fixed:
+            Fixed bankroll fraction staked when betting.
+
+    Decision rule:
+        Bet on the side with lower odds.
+
+    Stake rule:
+        Fixed fraction of bankroll.
+    &quot;&quot;&quot;
+
+    def __init__(self, bettor_id: int, params: Dict[str, Any]):
+        super().__init__(bettor_id, params)
+
+        for name in [&quot;B&quot;, &quot;f_max&quot;, &quot;f_fixed&quot;]:
+            self._require_param(name)
+
+        if self.params[&quot;f_fixed&quot;] &lt; 0 or self.params[&quot;f_fixed&quot;] &gt; 1:
+            raise ValueError(&quot;Recreational bettor f_fixed must be between 0 and 1.&quot;)
+
+        self._bankroll()
+        self._f_max()
+
+    def decision(self, dH: float, dA: float, **kwargs) -&gt; Optional[str]:
+        self._check_odds(dH, dA)
+
+        if dH &lt; dA:
+            return &quot;H&quot;
+        elif dA &lt; dH:
+            return &quot;A&quot;
+        else:
+            return None
+
+    def stake(
+        self,
+        dH: float,
+        dA: float,
+        side: Optional[str],
+        **kwargs
+    ) -&gt; float:
+        self._check_odds(dH, dA)
+        self._check_side(side)
+
+        if side is None:
+            return 0.0
+
+        return self._stake_from_fraction(self.params[&quot;f_fixed&quot;])
+
+
+class PopularityBettor(Bettor):
+    &quot;&quot;&quot;
+    Popularity bettor.
+
+    This bettor prefers the more popular team.
+
+    Decision parameter:
+        tau:
+            Minimum decimal odds required before betting, tau &gt; 1.
+
+    Stake parameters:
+        B:
+            Bankroll.
+
+        f_max:
+            Maximum bankroll fraction.
+
+        stake_scale:
+            Controls how stake increases with payout above tau.
+
+    Additional information:
+        P:
+            &quot;H&quot; if home is more popular.
+            &quot;A&quot; if away is more popular.
+
+    Decision rule:
+        Bet on the popular team if that team&#39;s odds exceed tau.
+
+    Stake rule:
+        Stake increases with d - tau.
+    &quot;&quot;&quot;
+
+    def __init__(self, bettor_id: int, params: Dict[str, Any]):
+        super().__init__(bettor_id, params)
+
+        for name in [&quot;tau&quot;, &quot;B&quot;, &quot;f_max&quot;, &quot;stake_scale&quot;]:
+            self._require_param(name)
+
+        if self.params[&quot;tau&quot;] &lt;= 1:
+            raise ValueError(&quot;Popularity bettor threshold tau must be greater than 1.&quot;)
+
+        if self.params[&quot;stake_scale&quot;] &lt; 0:
+            raise ValueError(&quot;Popularity bettor stake_scale must be nonnegative.&quot;)
+
+        self._bankroll()
+        self._f_max()
+
+    def decision(self, dH: float, dA: float, **kwargs) -&gt; Optional[str]:
+        self._check_odds(dH, dA)
+
+        if &quot;P&quot; not in kwargs:
+            raise ValueError(&quot;PopularityBettor requires keyword argument &#39;P&#39;.&quot;)
+
+        P = str(kwargs[&quot;P&quot;])
+        tau = self.params[&quot;tau&quot;]
+
+        if P not in [&quot;H&quot;, &quot;A&quot;]:
+            raise ValueError(&quot;P must be either &#39;H&#39; or &#39;A&#39;.&quot;)
+
+        if P == &quot;H&quot; and dH &gt; tau:
+            return &quot;H&quot;
+        elif P == &quot;A&quot; and dA &gt; tau:
+            return &quot;A&quot;
+        else:
+            return None
+
+    def stake(
+        self,
+        dH: float,
+        dA: float,
+        side: Optional[str],
+        **kwargs
+    ) -&gt; float:
+        self._check_odds(dH, dA)
+        self._check_side(side)
+
+        if side is None:
+            return 0.0
+
+        tau = self.params[&quot;tau&quot;]
+        stake_scale = self.params[&quot;stake_scale&quot;]
+
+        d = dH if side == &quot;H&quot; else dA
+
+        f = stake_scale * max(d - tau, 0.0)
+
+        return self._stake_from_fraction(f)
+
+
+class MomentumBettor(Bettor):
+    &quot;&quot;&quot;
+    Momentum bettor.
+
+    This bettor believes recent performance predicts future performance.
+
+    Decision parameters:
+        tau:
+            Minimum decimal odds required before betting, tau &gt; 1.
+
+        delta:
+            Minimum recent win-rate gap required before betting, delta &gt;= 0.
+
+    Stake parameters:
+        B:
+            Bankroll.
+
+        f_max:
+            Maximum bankroll fraction.
+
+        stake_scale:
+            Controls how stake increases with recent win-rate gap.
+
+    Additional information:
+        nH, kH:
+            Recent number of home-team games and wins.
+
+        nA, kA:
+            Recent number of away-team games and wins.
+
+    Decision rule:
+        Bet on the team with better recent win rate if:
+            - the recent win-rate gap exceeds delta;
+            - the odds on that team exceed tau.
+
+    Stake rule:
+        Stake increases with recent win-rate gap.
+    &quot;&quot;&quot;
+
+    def __init__(self, bettor_id: int, params: Dict[str, Any]):
+        super().__init__(bettor_id, params)
+
+        for name in [&quot;tau&quot;, &quot;delta&quot;, &quot;B&quot;, &quot;f_max&quot;, &quot;stake_scale&quot;]:
+            self._require_param(name)
+
+        if self.params[&quot;tau&quot;] &lt;= 1:
+            raise ValueError(&quot;Momentum bettor threshold tau must be greater than 1.&quot;)
+
+        if self.params[&quot;delta&quot;] &lt; 0:
+            raise ValueError(&quot;Momentum bettor delta must be nonnegative.&quot;)
+
+        if self.params[&quot;stake_scale&quot;] &lt; 0:
+            raise ValueError(&quot;Momentum bettor stake_scale must be nonnegative.&quot;)
+
+        self._bankroll()
+        self._f_max()
+
+    def _recent_rates(self, **kwargs) -&gt; tuple[float, float]:
+        required = [&quot;nH&quot;, &quot;kH&quot;, &quot;nA&quot;, &quot;kA&quot;]
+
+        for key in required:
+            if key not in kwargs:
+                raise ValueError(f&quot;MomentumBettor requires keyword argument &#39;{key}&#39;.&quot;)
+
+        nH = float(kwargs[&quot;nH&quot;])
+        kH = float(kwargs[&quot;kH&quot;])
+        nA = float(kwargs[&quot;nA&quot;])
+        kA = float(kwargs[&quot;kA&quot;])
+
+        if nH &lt;= 0:
+            raise ValueError(&quot;nH must be positive.&quot;)
+        if nA &lt;= 0:
+            raise ValueError(&quot;nA must be positive.&quot;)
+        if kH &lt; 0 or kH &gt; nH:
+            raise ValueError(&quot;kH must satisfy 0 &lt;= kH &lt;= nH.&quot;)
+        if kA &lt; 0 or kA &gt; nA:
+            raise ValueError(&quot;kA must satisfy 0 &lt;= kA &lt;= nA.&quot;)
+
+        return kH / nH, kA / nA
+
+    def decision(self, dH: float, dA: float, **kwargs) -&gt; Optional[str]:
+        self._check_odds(dH, dA)
+
+        tau = self.params[&quot;tau&quot;]
+        delta = self.params[&quot;delta&quot;]
+
+        home_rate, away_rate = self._recent_rates(**kwargs)
+
+        if home_rate - away_rate &gt; delta and dH &gt; tau:
+            return &quot;H&quot;
+        elif away_rate - home_rate &gt; delta and dA &gt; tau:
+            return &quot;A&quot;
+        else:
+            return None
+
+    def stake(
+        self,
+        dH: float,
+        dA: float,
+        side: Optional[str],
+        **kwargs
+    ) -&gt; float:
+        self._check_odds(dH, dA)
+        self._check_side(side)
+
+        if side is None:
+            return 0.0
+
+        home_rate, away_rate = self._recent_rates(**kwargs)
+        gap = abs(home_rate - away_rate)
+
+        f = self.params[&quot;stake_scale&quot;] * gap
+
+        return self._stake_from_fraction(f)
+
+
+class NoiseBettor(Bettor):
+    &quot;&quot;&quot;
+    Noise bettor.
+
+    This bettor randomly chooses which side to consider, then only bets if
+    the chosen side has odds above tau.
+
+    Decision parameter:
+        tau:
+            Minimum decimal odds required before betting, tau &gt; 1.
+
+    Stake parameters:
+        B:
+            Bankroll.
+
+        f_max:
+            Maximum bankroll fraction.
+
+        f_fixed:
+            Fixed bankroll fraction staked when betting.
+
+    Decision rule:
+        Flip a fair coin to choose which side to consider.
+        Bet only if that side&#39;s odds exceed tau.
+
+    Stake rule:
+        Fixed fraction of bankroll.
+    &quot;&quot;&quot;
+
+    def __init__(self, bettor_id: int, params: Dict[str, Any]):
+        super().__init__(bettor_id, params)
+
+        for name in [&quot;tau&quot;, &quot;B&quot;, &quot;f_max&quot;, &quot;f_fixed&quot;]:
+            self._require_param(name)
+
+        if self.params[&quot;tau&quot;] &lt;= 1:
+            raise ValueError(&quot;Noise bettor threshold tau must be greater than 1.&quot;)
+
+        if self.params[&quot;f_fixed&quot;] &lt; 0 or self.params[&quot;f_fixed&quot;] &gt; 1:
+            raise ValueError(&quot;Noise bettor f_fixed must be between 0 and 1.&quot;)
+
+        self._bankroll()
+        self._f_max()
+
+    def decision(self, dH: float, dA: float, **kwargs) -&gt; Optional[str]:
+        self._check_odds(dH, dA)
+
+        tau = self.params[&quot;tau&quot;]
+
+        coin = np.random.binomial(n=1, p=0.5)
+
+        if coin == 1 and dH &gt; tau:
+            return &quot;H&quot;
+        elif coin == 0 and dA &gt; tau:
+            return &quot;A&quot;
+        else:
+            return None
+
+    def stake(
+        self,
+        dH: float,
+        dA: float,
+        side: Optional[str],
+        **kwargs
+    ) -&gt; float:
+        self._check_odds(dH, dA)
+        self._check_side(side)
+
+        if side is None:
+            return 0.0
+
+        return self._stake_from_fraction(self.params[&quot;f_fixed&quot;])</code></pre></details>
+<details><summary>initializations.py</summary><pre><code>import numpy as np
+from typing import Dict, Any
+
+from bettors import (
+    Bettor,
+    SharpBettor,
+    LongshotBettor,
+    FavoriteBettor,
+    RecreationalBettor,
+    PopularityBettor,
+    MomentumBettor,
+    NoiseBettor,
+)
+
+
+# market composition
+RHO = {
+    &quot;sharp&quot;: 0.03,
+    &quot;longshot&quot;: 0.18,
+    &quot;favorite&quot;: 0.15,
+    &quot;recreational&quot;: 0.15,
+    &quot;popularity&quot;: 0.14,
+    &quot;momentum&quot;: 0.10,
+    &quot;noise&quot;: 0.25,
+}
+
+
+def _check_rho(rho: Dict[str, float]) -&gt; None:
+    &quot;&quot;&quot;
+    Check that the market composition probabilities are valid.
+    &quot;&quot;&quot;
+    total = sum(rho.values())
+
+    if abs(total - 1.0) &gt; 1e-8:
+        raise ValueError(f&quot;Market composition probabilities must sum to 1. Got {total}.&quot;)
+
+    for name, prob in rho.items():
+        if prob &lt; 0:
+            raise ValueError(f&quot;Market composition probability for {name} is negative.&quot;)
+
+
+def _fixed_params(archetype: str) -&gt; Dict[str, Any]:
+    &quot;&quot;&quot;
+    Return one fixed parameter dictionary for an archetype.
+
+    Used when homogeneous=True.
+    In that case, every bettor of the same archetype has the same parameters.
+    &quot;&quot;&quot;
+
+    if archetype == &quot;sharp&quot;:
+        return {
+            &quot;tau&quot;: 0.01,
+            &quot;B&quot;: 1000.0,
+            &quot;f_max&quot;: 0.10,
+            &quot;kelly_fraction&quot;: 0.50,
+        }
+
+    elif archetype == &quot;longshot&quot;:
+        return {
+            &quot;tau&quot;: 3.0,
+            &quot;B&quot;: 1000.0,
+            &quot;f_max&quot;: 0.10,
+            &quot;stake_scale&quot;: 0.02,
+        }
+
+    elif archetype == &quot;favorite&quot;:
+        return {
+            &quot;tau&quot;: 0.20,
+            &quot;B&quot;: 1000.0,
+            &quot;f_max&quot;: 0.10,
+            &quot;stake_scale&quot;: 0.05,
+        }
+
+    elif archetype == &quot;recreational&quot;:
+        return {
+            &quot;B&quot;: 1000.0,
+            &quot;f_max&quot;: 0.10,
+            &quot;f_fixed&quot;: 0.03,
+        }
+
+    elif archetype == &quot;popularity&quot;:
+        return {
+            &quot;tau&quot;: 1.5,
+            &quot;B&quot;: 1000.0,
+            &quot;f_max&quot;: 0.10,
+            &quot;stake_scale&quot;: 0.03,
+        }
+
+    elif archetype == &quot;momentum&quot;:
+        return {
+            &quot;tau&quot;: 2.0,
+            &quot;delta&quot;: 0.20,
+            &quot;B&quot;: 1000.0,
+            &quot;f_max&quot;: 0.10,
+            &quot;stake_scale&quot;: 0.20,
+        }
+
+    elif archetype == &quot;noise&quot;:
+        return {
+            &quot;tau&quot;: 1.5,
+            &quot;B&quot;: 1000.0,
+            &quot;f_max&quot;: 0.10,
+            &quot;f_fixed&quot;: 0.02,
+        }
+
+    else:
+        raise ValueError(f&quot;Unknown archetype: {archetype}&quot;)
+
+
+def _random_params(archetype: str) -&gt; Dict[str, Any]:
+    &quot;&quot;&quot;
+    Randomly draw parameters for an archetype.
+
+    Used when homogeneous=False.
+    In that case, bettors of the same archetype share the same general
+    behavioural pattern, but their individual parameters differ.
+    &quot;&quot;&quot;
+
+    if archetype == &quot;sharp&quot;:
+        return {
+            &quot;tau&quot;: float(np.random.uniform(0.00, 0.05)),
+            &quot;B&quot;: float(np.random.uniform(500.0, 20000.0)),
+            &quot;f_max&quot;: float(np.random.uniform(0.05, 0.20)),
+            &quot;kelly_fraction&quot;: float(np.random.uniform(0.25, 0.75)),
+        }
+
+    elif archetype == &quot;longshot&quot;:
+        return {
+            &quot;tau&quot;: float(np.random.uniform(2.0, 6.0)),
+            &quot;B&quot;: float(np.random.uniform(300.0, 1500.0)),
+            &quot;f_max&quot;: float(np.random.uniform(0.05, 0.20)),
+            &quot;stake_scale&quot;: float(np.random.uniform(0.005, 0.03)),
+        }
+
+    elif archetype == &quot;favorite&quot;:
+        return {
+            &quot;tau&quot;: float(np.random.uniform(0.05, 0.40)),
+            &quot;B&quot;: float(np.random.uniform(300.0, 1500.0)),
+            &quot;f_max&quot;: float(np.random.uniform(0.03, 0.15)),
+            &quot;stake_scale&quot;: float(np.random.uniform(0.02, 0.08)),
+        }
+
+    elif archetype == &quot;recreational&quot;:
+        return {
+            &quot;B&quot;: float(np.random.uniform(200.0, 1000.0)),
+            &quot;f_max&quot;: float(np.random.uniform(0.03, 0.10)),
+            &quot;f_fixed&quot;: float(np.random.uniform(0.01, 0.05)),
+        }
+
+    elif archetype == &quot;popularity&quot;:
+        return {
+            &quot;tau&quot;: float(np.random.uniform(1.2, 2.5)),
+            &quot;B&quot;: float(np.random.uniform(300.0, 1500.0)),
+            &quot;f_max&quot;: float(np.random.uniform(0.03, 0.15)),
+            &quot;stake_scale&quot;: float(np.random.uniform(0.005, 0.04)),
+        }
+
+    elif archetype == &quot;momentum&quot;:
+        return {
+            &quot;tau&quot;: float(np.random.uniform(1.2, 3.0)),
+            &quot;delta&quot;: float(np.random.uniform(0.05, 0.40)),
+            &quot;B&quot;: float(np.random.uniform(300.0, 1500.0)),
+            &quot;f_max&quot;: float(np.random.uniform(0.03, 0.15)),
+            &quot;stake_scale&quot;: float(np.random.uniform(0.05, 0.30)),
+        }
+
+    elif archetype == &quot;noise&quot;:
+        return {
+            &quot;tau&quot;: float(np.random.uniform(1.1, 3.0)),
+            &quot;B&quot;: float(np.random.uniform(100.0, 800.0)),
+            &quot;f_max&quot;: float(np.random.uniform(0.02, 0.08)),
+            &quot;f_fixed&quot;: float(np.random.uniform(0.005, 0.03)),
+        }
+
+    else:
+        raise ValueError(f&quot;Unknown archetype: {archetype}&quot;)
+
+
+def _make_bettor(
+    archetype: str,
+    bettor_id: int,
+    params: Dict[str, Any],
+) -&gt; Bettor:
+    &quot;&quot;&quot;
+    Create one bettor object from an archetype name.
+    &quot;&quot;&quot;
+
+    if archetype == &quot;sharp&quot;:
+        return SharpBettor(bettor_id=bettor_id, params=params)
+
+    elif archetype == &quot;longshot&quot;:
+        return LongshotBettor(bettor_id=bettor_id, params=params)
+
+    elif archetype == &quot;favorite&quot;:
+        return FavoriteBettor(bettor_id=bettor_id, params=params)
+
+    elif archetype == &quot;recreational&quot;:
+        return RecreationalBettor(bettor_id=bettor_id, params=params)
+
+    elif archetype == &quot;popularity&quot;:
+        return PopularityBettor(bettor_id=bettor_id, params=params)
+
+    elif archetype == &quot;momentum&quot;:
+        return MomentumBettor(bettor_id=bettor_id, params=params)
+
+    elif archetype == &quot;noise&quot;:
+        return NoiseBettor(bettor_id=bettor_id, params=params)
+
+    else:
+        raise ValueError(f&quot;Unknown archetype: {archetype}&quot;)
+
+
+def get_bettors(n: int, homogeneous: bool = False) -&gt; list[Bettor]:
+    &quot;&quot;&quot;
+    Create a list of bettors.
+
+    Args:
+        n:
+            Total number of agents in the market.
+
+        homogeneous:
+            If True, then every bettor of the same archetype has the same
+            parameter values.
+
+            If False, then every bettor has individually drawn parameters
+            from an archetype-specific distribution.
+
+    Returns:
+        bettors:
+            A list of Bettor objects.
+
+    Notes:
+        The number of agents of each archetype is drawn from a multinomial
+        distribution using the market composition probabilities RHO.
+    &quot;&quot;&quot;
+
+    if n &lt;= 0:
+        raise ValueError(&quot;n must be a positive integer.&quot;)
+
+    _check_rho(RHO)
+
+    archetypes = list(RHO.keys())
+    probs = np.array([RHO[name] for name in archetypes], dtype=float)
+
+    counts = np.random.multinomial(n=n, pvals=probs)
+
+    bettors = []
+    bettor_id = 1
+
+    for archetype, count in zip(archetypes, counts):
+
+        if homogeneous:
+            shared_params = _fixed_params(archetype)
+
+        for _ in range(count):
+
+            if homogeneous:
+                params = shared_params.copy()
+            else:
+                params = _random_params(archetype)
+
+            bettor = _make_bettor(
+                archetype=archetype,
+                bettor_id=bettor_id,
+                params=params,
+            )
+
+            bettors.append(bettor)
+            bettor_id += 1
+
+    np.random.shuffle(bettors)
+
+    return bettors</code></pre></details>
+<details><summary>simulator.ipynb</summary><pre><code>import numpy as np
+import pandas as pd
+from typing import Dict, Any, Optional, Tuple
+
+from initializations import get_bettors
+from bettors import *</code></pre>
+<p class="notebook-note">### Book Simulation</p>
+<pre><code>def simulate_book(bettors: list[Bettor], game: Dict[str, Any]) -&gt; Dict[str, Any]:
+    &quot;&quot;&quot;
+    Simulate all bettors betting into one posted market.
+    Args:
+        bettors: A list of Bettor objects.
+        game: A dictionary containing the game information.
+    Returns:
+        book: A dictionary containing the final book after all bettors have acted.
+    &quot;&quot;&quot;
+
+    dH = game[&quot;dH&quot;]
+    dA = game[&quot;dA&quot;]
+    pH = game[&quot;pH&quot;]
+    pA = game[&quot;pA&quot;]
+
+    MH = 0.0
+    MA = 0.0
+
+    num_home_bets = 0
+    num_away_bets = 0
+    num_no_bets = 0
+
+    decisions = []
+
+    stakes_by_type: Dict[str, Dict[str, Any]] = {}
+
+    for bettor in bettors:
+        bettor_type = bettor.__class__.__name__
+
+        if bettor_type not in stakes_by_type:
+            stakes_by_type[bettor_type] = {
+                &quot;MH&quot;: 0.0,
+                &quot;MA&quot;: 0.0,
+                &quot;num_home_bets&quot;: 0,
+                &quot;num_away_bets&quot;: 0,
+                &quot;num_no_bets&quot;: 0,
+            }
+
+        side = bettor.decision(
+            dH=dH,
+            dA=dA,
+            pH=pH,
+            pA=pA,
+            P=game.get(&quot;P&quot;),
+            nH=game.get(&quot;nH&quot;),
+            kH=game.get(&quot;kH&quot;),
+            nA=game.get(&quot;nA&quot;),
+            kA=game.get(&quot;kA&quot;),
+        )
+
+        amount = bettor.stake(
+            dH=dH,
+            dA=dA,
+            side=side,
+            pH=pH,
+            pA=pA,
+            P=game.get(&quot;P&quot;),
+            nH=game.get(&quot;nH&quot;),
+            kH=game.get(&quot;kH&quot;),
+            nA=game.get(&quot;nA&quot;),
+            kA=game.get(&quot;kA&quot;),
+        )
+
+        decisions.append(
+            {
+                &quot;bettor_id&quot;: bettor.bettor_id,
+                &quot;bettor_type&quot;: bettor_type,
+                &quot;side&quot;: side,
+                &quot;stake&quot;: amount,
+            }
+        )
+
+        if side == &quot;H&quot;:
+            MH += amount
+            num_home_bets += 1
+
+            stakes_by_type[bettor_type][&quot;MH&quot;] += amount
+            stakes_by_type[bettor_type][&quot;num_home_bets&quot;] += 1
+
+        elif side == &quot;A&quot;:
+            MA += amount
+            num_away_bets += 1
+
+            stakes_by_type[bettor_type][&quot;MA&quot;] += amount
+            stakes_by_type[bettor_type][&quot;num_away_bets&quot;] += 1
+
+        elif side is None:
+            num_no_bets += 1
+            stakes_by_type[bettor_type][&quot;num_no_bets&quot;] += 1
+
+        else:
+            raise ValueError(f&quot;Invalid decision from bettor {bettor.bettor_id}: {side}&quot;)
+
+    LH = (dH - 1.0) * MH
+    LA = (dA - 1.0) * MA
+
+    profit_home_wins = MA - LH
+    profit_away_wins = MH - LA
+    expected_profit = (pH * profit_home_wins + pA * profit_away_wins)
+
+    return {
+        &quot;MH&quot;: MH, &quot;MA&quot;: MA, &quot;LH&quot;: LH, &quot;LA&quot;: LA,
+        &quot;profit_home_wins&quot;: profit_home_wins, &quot;profit_away_wins&quot;: profit_away_wins, &quot;expected_profit&quot;: expected_profit,
+        &quot;num_home_bets&quot;: num_home_bets, &quot;num_away_bets&quot;: num_away_bets,
+        &quot;num_no_bets&quot;: num_no_bets, &quot;stakes_by_type&quot;: stakes_by_type, &quot;decisions&quot;: decisions,
+    }</code></pre>
+<p class="notebook-note">## A Sample Game</p>
+<pre><code>SAMPLE_GAME = {
+        &quot;name&quot;: &quot;Case 1: Home favorite, popular home team, home momentum&quot;,
+        &quot;dH&quot;: 1.91,
+        &quot;dA&quot;: 1.91,
+        &quot;pH&quot;: 0.60,
+        &quot;pA&quot;: 0.40,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 4,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 2,
+    }</code></pre>
+<pre><code>def simulate_game_outcome(pH: float) -&gt; str:
+    &quot;&quot;&quot;
+    Simulate the game outcome.
+    Args:
+        pH: true probability that the home team wins.
+    Returns:
+        &quot;H&quot; if home wins, &quot;A&quot; if away wins.
+    &quot;&quot;&quot;
+    return np.random.choice([&quot;H&quot;, &quot;A&quot;], p=[pH, 1 - pH])</code></pre>
+<pre><code># get 10K bettors
+np.random.seed(1)
+bettors = get_bettors(n = 10_000, homogeneous = False)</code></pre>
+<pre><code>book = simulate_book(bettors, SAMPLE_GAME)</code></pre>
+<pre><code>import matplotlib.pyplot as plt
+
+# Ensure reproducible results
+np.random.seed(43)
+
+# 3. Simulate one realization of the book and outcome
+single_outcome = simulate_game_outcome(SAMPLE_GAME[&quot;pH&quot;])
+single_profit = book[&quot;profit_home_wins&quot;] if single_outcome == &quot;H&quot; else book[&quot;profit_away_wins&quot;]
+print(f&quot;--- Single Realization ---&quot;)
+print(f&quot;Simulated Outcome: {single_outcome}&quot;)
+print(f&quot;Realized Bookmaker Profit/Loss: {single_profit:,.2f}\n&quot;)
+
+
+# 4. Simulate 1,000 games and compute metrics
+num_simulations = 1000
+profits = []
+
+# Metrics to collect across simulations
+mh_list = []
+ma_list = []
+handle_list = []
+lh_list = []
+la_list = []
+
+for _ in range(num_simulations):
+    # Note: book remains constant here because bettors and lines are fixed
+    # for this sample market. We simulate 1000 random matches under these terms.
+    outcome = simulate_game_outcome(SAMPLE_GAME[&quot;pH&quot;])
+
+    profit = book[&quot;profit_home_wins&quot;] if outcome == &quot;H&quot; else book[&quot;profit_away_wins&quot;]
+    profits.append(profit)
+
+    mh_list.append(book[&quot;MH&quot;])
+    ma_list.append(book[&quot;MA&quot;])
+    handle_list.append(book[&quot;MH&quot;] + book[&quot;MA&quot;])
+    lh_list.append(book[&quot;LH&quot;])
+    la_list.append(book[&quot;LA&quot;])
+
+profits = np.array(profits)
+
+# Compute specified metrics
+metrics = {
+    &quot;Average profit&quot;: np.mean(profits),
+    &quot;Median profit&quot;: np.median(profits),
+    &quot;Standard deviation of profit&quot;: np.std(profits),
+    &quot;Maximum profit&quot;: np.max(profits),
+    &quot;Minimum profit&quot;: np.min(profits),
+    &quot;Probability the bookmaker makes money&quot;: np.mean(profits &gt; 0),
+    &quot;Probability the bookmaker loses money&quot;: np.mean(profits &lt; 0),
+    &quot;5th percentile of profit/loss&quot;: np.percentile(profits, 5),
+    &quot;95th percentile of profit/loss&quot;: np.percentile(profits, 95),
+    &quot;Average amount staked on the home team&quot;: np.mean(mh_list),
+    &quot;Average amount staked on the away team&quot;: np.mean(ma_list),
+    &quot;Average total handle (total amount bet)&quot;: np.mean(handle_list),
+    &quot;Average liability if the home team wins&quot;: np.mean(lh_list),
+    &quot;Average liability if the away team wins&quot;: np.mean(la_list)
+}
+
+print(f&quot;--- 1,000 Simulation Metrics ---&quot;)
+for metric_name, value in metrics.items():
+    if &quot;Probability&quot; in metric_name:
+        print(f&quot;{metric_name}: {value * 100:.1f}%&quot;)
+    else:
+        print(f&quot;{metric_name}: {value:,.2f}&quot;)
+
+
+# 5. Plot a histogram of the profit/loss distribution
+plt.figure(figsize=(10, 6))
+plt.hist(profits, bins=15, color=&#39;teal&#39;, edgecolor=&#39;black&#39;, alpha=0.7)
+plt.axvline(x=0, color=&#39;red&#39;, linestyle=&#39;--&#39;, linewidth=1.5, label=&#39;Break-even (0)&#39;)
+plt.axvline(x=metrics[&quot;Average profit&quot;], color=&#39;orange&#39;, linestyle=&#39;-&#39;, linewidth=2, label=f&#39;Average Profit ({metrics[&quot;Average profit&quot;]:,.0f})&#39;)
+plt.title(&quot;Distribution of Bookmaker Profit/Loss over 1,000 Games&quot;, fontsize=14)
+plt.xlabel(&quot;Profit / Loss&quot;, fontsize=12)
+plt.ylabel(&quot;Frequency (Games)&quot;, fontsize=12)
+plt.legend()
+plt.grid(axis=&#39;y&#39;, alpha=0.3)
+plt.show()</code></pre>
+<p class="notebook-note">Is the bookmaker usually profitable in this setup?
+No, the bookmaker is heavily exposed to a loss in this setup. Because the true winning probability of the home favorite (pH=0.60) is significantly higher than what the implied odds represent (dH=1.91⟹≈52.3%), the bookmaker has given the public a high-value positive expected value (+EV) edge on the Home team. If Home wins 60% of the time over the long haul, the bookmaker&#39;s expected value is deeply negative.
+
+How large can the bookmaker&#39;s losses be?
+The maximum loss occurs when the heavily-backed Home team wins. The metric Minimum profit (which corresponds to profit_home_wins) will show a major structural loss, because the total payout to home bettors far outstrips the minor handle taken in from Away bettors.
+
+Is the betting action balanced between the home and away teams?
+No, the betting action is heavily unbalanced. Because the Home team is a popular favorite with upward momentum, a disproportionate amount of handle (MH) will be poured onto the Home side compared to MA.
+
+Does the bookmaker face more risk when too much money is placed on one side?
+Absolutely. When action is completely one-sided, the bookmaker stops acting as a low-risk, fee-collecting &quot;broker&quot; and instead becomes a massive &quot;gambler.&quot; If the heavily skewed side wins, the bookmaker faces catastrophic liability (LH), turning what should be a safe business into a high-variance, high-risk proposition.</p>
+<p class="notebook-note">### Task
+
+1. Write `simulate_game_outcome` to simulate the outcome of the game:
+   - return `&quot;H&quot;` if the home team wins,
+   - return `&quot;A&quot;` if the away team wins.
+
+2. The two blocks above define:
+   - `bettors`, which is a `List[Bettor]`,
+   - a call to the `simulate_book` function we wrote last week, using `bettors` and a sample game `SAMPLE_GAME`.
+
+3. Get one realization of the book, simulate the outcome of the game, and compute the realized profit/loss of the bookmaker.
+
+4. Simulate 1,000 games and compute summary metrics for the bookmaker&#39;s profit/loss distribution.
+
+At minimum, compute:
+
+- Average profit
+- Median profit
+- Standard deviation of profit
+- Maximum profit
+- Minimum profit
+- Probability the bookmaker makes money
+- Probability the bookmaker loses money
+- 5th percentile of profit/loss
+- 95th percentile of profit/loss
+- Average amount staked on the home team
+- Average amount staked on the away team
+- Average total handle, meaning total amount bet on the game
+- Average liability if the home team wins
+- Average liability if the away team wins
+
+5. Plot a histogram of the profit/loss distribution.
+
+6. Briefly interpret the results. In a few sentences, answer:
+
+- Is the bookmaker usually profitable in this setup?
+- How large can the bookmaker&#39;s losses be?
+- Is the betting action balanced between the home and away teams?
+- Does the bookmaker face more risk when too much money is placed on one side?</p>
+<p class="notebook-note"># Cases
+</p>
+<pre><code>GAME_CASES = [
+    {
+        &quot;name&quot;: &quot;Case 1: Home favorite, popular home team, home momentum&quot;,
+        &quot;pH&quot;: 0.60,
+        &quot;pA&quot;: 0.40,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 4,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 2,
+    },
+    {
+        &quot;name&quot;: &quot;Case 2: Away favorite, popular away team, away momentum&quot;,
+        &quot;pH&quot;: 0.35,
+        &quot;pA&quot;: 0.65,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 1,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 4,
+    },
+    {
+        &quot;name&quot;: &quot;Case 3: Close game, popular home team, no clear momentum&quot;,
+        &quot;pH&quot;: 0.50,
+        &quot;pA&quot;: 0.50,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 3,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 3,
+    },
+    {
+        &quot;name&quot;: &quot;Case 4: Big home underdog, popular away team, home momentum&quot;,
+        &quot;pH&quot;: 0.25,
+        &quot;pA&quot;: 0.75,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 4,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 2,
+    },
+    {
+        &quot;name&quot;: &quot;Case 5: Home favorite, popular away team, away momentum&quot;,
+        &quot;pH&quot;: 0.65,
+        &quot;pA&quot;: 0.35,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 2,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 4,
+    },
+    {
+        &quot;name&quot;: &quot;Case 6: Away favorite, popular home team, home momentum&quot;,
+        &quot;pH&quot;: 0.30,
+        &quot;pA&quot;: 0.70,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 4,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 2,
+    },
+    {
+        &quot;name&quot;: &quot;Case 7: Slight home favorite, popular away team, no clear momentum&quot;,
+        &quot;pH&quot;: 0.55,
+        &quot;pA&quot;: 0.45,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 3,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 3,
+    },
+    {
+        &quot;name&quot;: &quot;Case 8: Slight away favorite, popular home team, no clear momentum&quot;,
+        &quot;pH&quot;: 0.45,
+        &quot;pA&quot;: 0.55,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 3,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 3,
+    },
+    {
+        &quot;name&quot;: &quot;Case 9: True coin flip, popular away team, home momentum&quot;,
+        &quot;pH&quot;: 0.50,
+        &quot;pA&quot;: 0.50,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 4,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 1,
+    },
+    {
+        &quot;name&quot;: &quot;Case 10: True coin flip, popular home team, away momentum&quot;,
+        &quot;pH&quot;: 0.50,
+        &quot;pA&quot;: 0.50,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 1,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 4,
+    },
+    {
+        &quot;name&quot;: &quot;Case 11: Heavy home favorite, popular away team, away momentum&quot;,
+        &quot;pH&quot;: 0.80,
+        &quot;pA&quot;: 0.20,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 2,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 5,
+    },
+    {
+        &quot;name&quot;: &quot;Case 12: Heavy away favorite, popular home team, home momentum&quot;,
+        &quot;pH&quot;: 0.20,
+        &quot;pA&quot;: 0.80,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 5,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 2,
+    },
+    {
+
+        &quot;name&quot;: &quot;Case 13: Everything points home, book exposed if home wins&quot;,
+        &quot;pH&quot;: 0.85,
+        &quot;pA&quot;: 0.15,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 5,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 0,
+    },
+    {
+        &quot;name&quot;: &quot;Case 14: Everything points away, book exposed if away wins&quot;,
+        &quot;pH&quot;: 0.15,
+        &quot;pA&quot;: 0.85,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 0,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 5,
+    },
+    {
+        &quot;name&quot;: &quot;Case 15: Slight home favorite, but away is popular and has huge momentum&quot;,
+        &quot;pH&quot;: 0.55,
+        &quot;pA&quot;: 0.45,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 1,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 5,
+    },
+    {
+        &quot;name&quot;: &quot;Case 16: Slight away favorite, but home is popular and has huge momentum&quot;,
+        &quot;pH&quot;: 0.45,
+        &quot;pA&quot;: 0.55,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 5,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 1,
+    },
+    {
+        &quot;name&quot;: &quot;Case 17: True coin flip, all public signals point home&quot;,
+        &quot;pH&quot;: 0.50,
+        &quot;pA&quot;: 0.50,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 5,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 0,
+    },
+    {
+        &quot;name&quot;: &quot;Case 18: True coin flip, all public signals point away&quot;,
+        &quot;pH&quot;: 0.50,
+        &quot;pA&quot;: 0.50,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 0,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 5,
+    },
+    {
+        &quot;name&quot;: &quot;Case 19: Strong home favorite, but public signals all point away&quot;,
+        &quot;pH&quot;: 0.75,
+        &quot;pA&quot;: 0.25,
+        &quot;P&quot;: &quot;A&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 1,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 5,
+    },
+    {
+        &quot;name&quot;: &quot;Case 20: Strong away favorite, but public signals all point home&quot;,
+        &quot;pH&quot;: 0.25,
+        &quot;pA&quot;: 0.75,
+        &quot;P&quot;: &quot;H&quot;,
+        &quot;nH&quot;: 5,
+        &quot;kH&quot;: 5,
+        &quot;nA&quot;: 5,
+        &quot;kA&quot;: 1,
+    },
+]</code></pre>
+<p class="notebook-note"># Pricing Function</p>
+<pre><code>from copy import deepcopy
+
+############################################################
+# PRICING FUNCTION
+############################################################
+
+def get_prices(
+    game,
+    margin=0.05,
+    popularity_weight=0.03,
+    momentum_weight=0.10,
+):
+
+    pH = game[&quot;pH&quot;]
+    pA = game[&quot;pA&quot;]
+
+    ########################################################
+    # Popularity adjustment
+    ########################################################
+
+    if game[&quot;P&quot;] == &quot;H&quot;:
+        pH += popularity_weight
+        pA -= popularity_weight
+    else:
+        pA += popularity_weight
+        pH -= popularity_weight
+
+    ########################################################
+    # Momentum adjustment
+    ########################################################
+
+    home_form = game[&quot;kH&quot;] / game[&quot;nH&quot;]
+    away_form = game[&quot;kA&quot;] / game[&quot;nA&quot;]
+
+    momentum_edge = home_form - away_form
+
+    pH += momentum_weight * momentum_edge
+    pA -= momentum_weight * momentum_edge
+
+    ########################################################
+    # Bound probabilities
+    ########################################################
+
+    pH = max(0.01, min(0.99, pH))
+    pA = 1 - pH
+
+    ########################################################
+    # Add vig
+    ########################################################
+
+    dH = 1 / (pH * (1 + margin))
+    dA = 1 / (pA * (1 + margin))
+
+    if dH &lt;= 1:
+      dH = 1.01
+    if dA &lt;= 1:
+      dA = 1.01
+
+    return dH, dA</code></pre>
+<p class="notebook-note"># Evaluate one case</p>
+<pre><code>def evaluate_case(
+    game,
+    bettors,
+    margin=0.05,
+    popularity_weight=0.03,
+    momentum_weight=0.10,
+):
+
+    game_copy = deepcopy(game)
+
+    dH, dA = get_prices(
+        game_copy,
+        margin,
+        popularity_weight,
+        momentum_weight,
+    )
+
+    game_copy[&quot;dH&quot;] = dH
+    game_copy[&quot;dA&quot;] = dA
+
+    result = simulate_book(
+        bettors,
+        game_copy,
+    )
+
+    return result</code></pre>
+<p class="notebook-note"># Evaluate all cases</p>
+<pre><code>def evaluate_all_cases(
+    games,
+    bettors,
+    margin=0.05,
+    popularity_weight=0.03,
+    momentum_weight=0.10,
+):
+
+    total_profit = 0
+
+    for game in games:
+
+        result = evaluate_case(
+            game,
+            bettors,
+            margin,
+            popularity_weight,
+            momentum_weight,
+        )
+
+        total_profit += result[&quot;expected_profit&quot;]
+
+    return total_profit</code></pre>
+<pre><code>for game in GAME_CASES:
+
+    result = evaluate_case(
+        game,
+        bettors,
+    )
+
+    print(&quot;-&quot; * 80)
+    print(game[&quot;name&quot;])
+    print(&quot;Expected Profit:&quot;, round(result[&quot;expected_profit&quot;], 2))
+    print(&quot;Home Money:&quot;, round(result[&quot;MH&quot;], 2))
+    print(&quot;Away Money:&quot;, round(result[&quot;MA&quot;], 2))
+
+profit = evaluate_all_cases(
+    GAME_CASES,
+    bettors,
+)
+
+print(&quot;TOTAL EXPECTED PROFIT =&quot;, round(profit, 2))</code></pre>
+<p class="notebook-note"># Parameter search</p>
+<pre><code>best_profit = float(&quot;-inf&quot;)
+best_params = None
+
+for margin in [0.01, 0.03, 0.05, 0.07, 0.09]:
+
+    for popularity_weight in [0.00, 0.02, 0.04, 0.06, 0.08]:
+
+        for momentum_weight in [0.00, 0.05, 0.10, 0.15, 0.20]:
+
+            profit = evaluate_all_cases(
+                GAME_CASES,
+                bettors,
+                margin,
+                popularity_weight,
+                momentum_weight,
+            )
+
+            if profit &gt; best_profit:
+
+                best_profit = profit
+
+                best_params = (
+                    margin,
+                    popularity_weight,
+                    momentum_weight,
+                )
+
+print()
+print(&quot;=&quot; * 80)
+print(&quot;BEST PROFIT&quot;)
+print(best_profit)
+
+print()
+print(&quot;BEST PARAMETERS&quot;)
+print(&quot;margin =&quot;, best_params[0])
+print(&quot;popularity_weight =&quot;, best_params[1])
+print(&quot;momentum_weight =&quot;, best_params[2])</code></pre>
+<p class="notebook-note"># Final report table</p>
+<pre><code>best_margin = best_params[0]
+best_pop = best_params[1]
+best_mom = best_params[2]
+
+print()
+print(&quot;=&quot; * 80)
+print(&quot;FINAL RESULTS&quot;)
+print(&quot;=&quot; * 80)
+
+grand_total = 0
+
+for game in GAME_CASES:
+
+    result = evaluate_case(
+        game,
+        bettors,
+        best_margin,
+        best_pop,
+        best_mom,
+    )
+
+    grand_total += result[&quot;expected_profit&quot;]
+
+    print(
+        f&quot;{game[&#39;name&#39;][:60]:60s} &quot;
+        f&quot;{result[&#39;expected_profit&#39;]:10.2f}&quot;
+    )
+
+print()
+print(&quot;TOTAL =&quot;, round(grand_total, 2))</code></pre>
+<pre><code># Ensure your grid-search parameters are defined
+opt_margin = 0.09
+opt_pop_weight = 0.02
+opt_mom_weight = 0.0
+
+num_simulations = 1000
+all_realized_profits = []
+
+# Set seed for reproducible simulation paths
+np.random.seed(42)
+
+# Profile performance across the entire 20-case simulation space
+for _ in range(num_simulations):
+    portfolio_profit = 0
+    for game in GAME_CASES:
+        res = evaluate_case(
+            game, bettors,
+            margin=opt_margin,
+            popularity_weight=opt_pop_weight,
+            momentum_weight=opt_mom_weight
+        )
+        # Randomly draw game execution path based on underlying win probability
+        outcome = simulate_game_outcome(game[&quot;pH&quot;])
+        realized_profit = res[&quot;profit_home_wins&quot;] if outcome == &quot;H&quot; else res[&quot;profit_away_wins&quot;]
+        portfolio_profit += realized_profit
+
+    all_realized_profits.append(portfolio_profit)
+
+all_realized_profits = np.array(all_realized_profits)
+
+# Compute Distribution Metrics
+dist_metrics = {
+    &quot;Mean Profit&quot;: np.mean(all_realized_profits),
+    &quot;Median Profit&quot;: np.median(all_realized_profits),
+    &quot;Std Dev&quot;: np.std(all_realized_profits),
+    &quot;Skewness&quot;: pd.Series(all_realized_profits).skew(),
+    &quot;Max Profit&quot;: np.max(all_realized_profits),
+    &quot;Min Profit&quot;: np.min(all_realized_profits),
+    &quot;5th Percentile (VaR 95%)&quot;: np.percentile(all_realized_profits, 5),
+    &quot;95th Percentile&quot;: np.percentile(all_realized_profits, 95),
+    &quot;Win Rate (Win/Loss Ratio)&quot;: np.mean(all_realized_profits &gt; 0)
+}
+
+print(&quot;=== BEST PARAMETER PROFIT DISTRIBUTION STATS ===&quot;)
+for k, v in dist_metrics.items():
+    print(f&quot;{k:&lt;30}: {v:,.2f}&quot;)</code></pre>
+<pre><code>def target_func(params):
+    &quot;&quot;&quot;Helper wrapper to quickly compute total portfolio expected profit.&quot;&quot;&quot;
+    return evaluate_all_cases(
+        GAME_CASES, bettors,
+        margin=params[0],
+        popularity_weight=params[1],
+        momentum_weight=params[2]
+    )
+
+# Current optimal theta profile coordinate
+theta_best = np.array([0.09, 0.02, 0.0])
+h = 0.005  # Delta change step size
+
+grad = np.zeros(3)
+Hessian = np.zeros((3, 3))
+
+# --- 1. Compute Finite Difference Gradient Vector ---
+for i in range(3):
+    theta_plus = theta_best.copy()
+    theta_minus = theta_best.copy()
+
+    theta_plus[i] += h
+    theta_minus[i] -= h
+
+    if i == 0:
+        # Boundary adjustment: since margin maxed out at 0.09, use backward differences
+        grad[i] = (target_func(theta_best) - target_func(theta_minus)) / h
+    else:
+        # Use standard central difference for unconstrained internal adjustments
+        grad[i] = (target_func(theta_plus) - target_func(theta_minus)) / (2 * h)
+
+# --- 2. Compute Finite Difference Hessian Curvature Matrix ---
+for i in range(3):
+    for j in range(3):
+        w_pp = theta_best.copy(); w_pm = theta_best.copy()
+        w_mp = theta_best.copy(); w_mm = theta_best.copy()
+
+        w_pp[i] += h; w_pp[j] += h
+        w_pm[i] += h; w_pm[j] -= h
+        w_mp[i] -= h; w_mp[j] += h
+        w_mm[i] -= h; w_mm[j] -= h
+
+        Hessian[i, j] = (target_func(w_pp) - target_func(w_pm) - target_func(w_mp) + target_func(w_mm)) / (4 * h**2)
+
+print(&quot;=== STABILITY MATRIX ANALYTICS ===&quot;)
+print(&quot;Gradient Vector [d_margin, d_pop, d_mom]:&quot;)
+print(grad)
+print(&quot;\nHessian Matrix:&quot;)
+print(Hessian)</code></pre></details>
+  </main>
+</body>
+</html>
