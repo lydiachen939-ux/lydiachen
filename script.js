@@ -182,7 +182,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('click', e => {
   if (!e.target.closest('.site-header')) closeMenu();
 });
-window.addEventListener('resize', () => { if (window.innerWidth > 680) closeMenu(); });
+window.addEventListener('resize', () => { if (window.innerWidth > 760) closeMenu(); });
 
 const filters = $$('.filter');
 const projects = $$('.project');
