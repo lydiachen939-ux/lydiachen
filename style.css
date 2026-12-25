@@ -123,3 +123,8 @@ h1, h2, h3, h4, .hero-subtitle, .about-copy .lead {
 }
 .art-viewer-header h2 { min-width: 0; }
 .art-viewer-header form { flex: 0 0 auto; }
+
+.art-grand img { object-position: center; }
+
+.hero-art { position: relative; overflow: hidden; }
+.hero-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
