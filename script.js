@@ -19,9 +19,9 @@ const PROJECTS = {
     code: '', demo: '', image: ''
   },
   simulation: {
-    title: 'Betting Archetype Simulation',
+    title: 'Betting Archetype Simulation Research',
     category: 'Mathematics · Python',
-    intro: 'A modelling project exploring how different bettor archetypes can influence the behavior of simulated betting markets.',
+    intro: 'A modelling project exploring how different bettor archetypes can influence the behavior of simulated betting markets. I worked with a PhD student and another undergraduate student on this research.',
     highlights: ['Object-oriented models of different bettor behaviors', 'Monte Carlo simulation and parameter-based experiments', 'Analysis of outcomes across repeated scenarios'],
     tools: ['Python', 'NumPy', 'Monte Carlo', 'Statistical modelling'],
     code: '', demo: '',
@@ -93,7 +93,11 @@ allArtworksButton.addEventListener('click', () => {
   extraArtworks.forEach(card => { card.hidden = expanded; });
   allArtworksButton.setAttribute('aria-expanded', String(!expanded));
   allArtworksButton.textContent = expanded ? 'All Artworks' : 'Show Featured Artworks';
-  if (!expanded) $('.art-media', extraArtworks[0]).focus();
+  if (expanded) {
+    $('#art').scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' });
+  } else {
+    $('.art-media', extraArtworks[0]).focus();
+  }
 });
 
 const artDialog = $('#art-dialog');
