@@ -82,7 +82,6 @@ function replaceCover(container, source, alt) {
   image.loading = 'lazy';
   image.addEventListener('load', () => {
     container.replaceChildren(image);
-    image.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
   });
   image.src = source;
 }
