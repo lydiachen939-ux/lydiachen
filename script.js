@@ -10,13 +10,14 @@ const PROFILE = {
 
 /* Edit project descriptions and add real links. Blank links are hidden. */
 const PROJECTS = {
-  visualization: {
-    title: 'Data Visualization Recommender',
-    category: 'Software · Data visualization',
-    intro: 'A student-oriented tool designed to turn user-entered data and analytical goals into chart recommendations.',
-    highlights: ['Step-by-step data and goal entry', 'Rules-based ranking of visualization types', 'Focus on clear and accessible data presentation'],
-    tools: ['JavaScript', 'HTML / CSS', 'Data visualization', 'Rule-based logic'],
-    code: '', demo: '', image: ''
+  resourceAllocation: {
+    title: 'Emergency Resource Allocation Simulator',
+    category: 'Software · Simulation',
+    intro: 'An interactive Streamlit app for exploring emergency resource allocation when supplies are limited.',
+    highlights: ['Simulate emergency resource allocation', 'Explore allocation decisions under resource constraints'],
+    tools: ['Streamlit', 'Simulation'],
+    code: '', demo: '', image: '',
+    resources: [['Open simulator', 'https://resource-simulator.streamlit.app/']]
   },
   simulation: {
     title: 'Betting Archetype Simulation Research',
